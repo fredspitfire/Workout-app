@@ -51,13 +51,41 @@ export const actions: Actions = {
 		const sessionsPerWeek = intIn(f.get('sessionsPerWeek'), 1, 7, 3);
 		const timeBudgetMin = intIn(f.get('timeBudgetMin'), 10, 240, 60);
 		const commitmentLabel = String(f.get('commitmentLabel') ?? 'Hockey').trim().slice(0, 40) || 'Hockey';
+		// Optional numbers: blank → null (unknown), otherwise clamped to a sane range.
+		const optInt = (name: string, min: number, max: number): number | null => {
+			const raw = String(f.get(name) ?? '').trim();
+			if (!raw) return null;
+			const n = Math.round(Number(raw));
+			return Number.isFinite(n) && n >= min && n <= max ? n : null;
+		};
+		const age = optInt('age', 10, 100);
+		const restingHr = optInt('restingHr', 30, 120);
+		const lthr = optInt('lthr', 100, 210);
+		const ridesPerWeek = intIn(f.get('ridesPerWeek'), 0, 5, 2);
+		const wahooPackage = (String(f.get('wahooPackage') ?? '').trim().match(/^[a-zA-Z0-9_.]{3,100}$/)?.[0]) ?? 'com.wahoofitness.fitness';
 		// Only valid weekdays (0–6), de-duplicated.
 		const days = [...new Set(f.getAll('commitmentDays').map((d) => Number(d)))].filter(
 			(d) => Number.isInteger(d) && d >= 0 && d <= 6
 		);
 
 		// Upsert the single profile row.
-		const values = { currentGoal: goal, splitType, experience, sessionsPerWeek, timeBudgetMin, updatedAt: Date.now() };
+		const [existing] = await db.select().from(schema.profile).where(eq(schema.profile.id, 1));
+		const lthrChanged = lthr !== (existing?.lthr ?? null);
+		const values = {
+			currentGoal: goal,
+			splitType,
+			experience,
+			sessionsPerWeek,
+			timeBudgetMin,
+			age,
+			restingHr,
+			lthr,
+			// A hand-entered LTHR counts as tested today; clearing it falls back to the age estimate.
+			...(lthrChanged ? { lthrTestedAt: lthr ? new Date().toISOString().slice(0, 10) : null } : {}),
+			ridesPerWeek,
+			wahooPackage,
+			updatedAt: Date.now()
+		};
 		await db
 			.insert(schema.profile)
 			.values({ id: 1, ...values })

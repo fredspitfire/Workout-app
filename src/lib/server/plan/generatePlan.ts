@@ -4,34 +4,46 @@
  * time. `advanceWeek` moves the block forward (progressing weights by phase) or
  * EXTENDS the current phase when sessions were missed, banking the work first.
  *
+ * Which DAY each session lands on is decided by the pure week planner
+ * (engine/week.ts) from games, busy evenings and check-ins. `reflowWeek` re-runs
+ * it mid-week — moving sessions that haven't happened yet, never touching
+ * completed ones — whenever the calendar or a check-in changes.
+ *
  * Exercise SELECTION is AI-assisted (Claude picks from an equipment-matched pool,
  * preferring your real lifts); the deterministic engine owns every number.
  */
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
-import { and, eq, gte, lte } from 'drizzle-orm';
+import { and, eq, gte, lte, desc, inArray } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
-import { GOALS, buildBlock, roundToIncrement, restSeconds, type Goal, type Phase } from '../../engine/index.ts';
-import { weekTemplates, type Slot } from './splitTemplates.ts';
-import { chooseLiftWeekdays, assignTemplatesToDays } from './schedule.ts';
+import {
+	GOALS,
+	PHASE_INTENSITY,
+	buildBlock,
+	roundToIncrement,
+	restSeconds,
+	planWeek,
+	weekDates,
+	addDays,
+	localIso,
+	weekdayOf,
+	isWeekend,
+	qualityKind,
+	lthrTestDue,
+	type Goal,
+	type Phase,
+	type LockedSession
+} from '../../engine/index.ts';
+import { weekTemplates, type Slot, type DayTemplate } from './splitTemplates.ts';
 import { selectExercises, type DayPlan } from '../ai/selectExercises.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 type Profile = typeof schema.profile.$inferSelect;
+type Session = typeof schema.plannedSessions.$inferSelect;
 
-const iso = (d: Date) =>
-	`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const iso = localIso;
 
 export const DEFAULT_TOP: Record<string, number> = { barbell: 95, dumbbell: 40, cable: 80, machine: 100, bodyweight: 0, unknown: 45 };
 export const DEFAULT_ACC: Record<string, number> = { barbell: 45, dumbbell: 25, cable: 40, machine: 70, bodyweight: 0, unknown: 25 };
-
-// Phase intensity: fraction of the working max the week's top set targets. Weights
-// climb across the block (On-Ramp eases in → Intensification peaks → Deload backs off).
-const PHASE_INTENSITY: Record<Phase, number> = {
-	onramp: 0.9,
-	accumulation: 0.97,
-	intensification: 1.03,
-	deload: 0.75
-};
 
 const PHASE_ORDER: Phase[] = ['onramp', 'accumulation', 'intensification', 'deload'];
 
@@ -120,55 +132,117 @@ function candidatesFor(slot: Slot, ctx: ExCtx[]): ExCtx[] {
 	return out.slice(0, 8);
 }
 
+// ---------------------------------------------------------------- week context
+
+export interface WeekContext {
+	dates: string[];
+	/** Game dates, including the day just outside the window on each side. */
+	games: string[];
+	unavailable: string[];
+	noLower: string[];
+}
+
+/** Games, busy evenings and check-ins for a 7-day window starting at `start`. */
+export async function weekContext(db: DB, start: string): Promise<WeekContext> {
+	const dates = weekDates(start);
+	const from = addDays(start, -1);
+	const to = addDays(start, 7);
+	const span = [from, ...dates, to];
+
+	const commitments = await db.select().from(schema.recurringCommitments);
+	const recurring = new Set(commitments.map((c) => c.weekday));
+	const dated = await db
+		.select()
+		.from(schema.datedEvents)
+		.where(and(gte(schema.datedEvents.date, from), lte(schema.datedEvents.date, to)));
+	const games = [
+		...new Set([
+			...span.filter((d) => recurring.has(weekdayOf(d))),
+			...dated.filter((e) => e.type === 'game').map((e) => e.date)
+		])
+	].sort();
+
+	const busy = await db
+		.select({ date: schema.busyBlocks.date })
+		.from(schema.busyBlocks)
+		.where(and(gte(schema.busyBlocks.date, start), lte(schema.busyBlocks.date, dates[6])));
+
+	// Latest check-in per date decides that day.
+	const cks = await db
+		.select()
+		.from(schema.checkins)
+		.where(and(gte(schema.checkins.date, start), lte(schema.checkins.date, dates[6])))
+		.orderBy(desc(schema.checkins.createdAt));
+	const latest = new Map<string, string>();
+	for (const c of cks) if (!latest.has(c.date)) latest.set(c.date, c.level);
+
+	const unavailable = new Set(busy.map((b) => b.date));
+	const noLower: string[] = [];
+	for (const [d, level] of latest) {
+		if (level === 'skip') unavailable.add(d);
+		if (level === 'sore') noLower.push(d);
+	}
+	return { dates, games, unavailable: [...unavailable].sort(), noLower: noLower.sort() };
+}
+
+async function getProfile(db: DB): Promise<Profile | undefined> {
+	const [p] = await db.select().from(schema.profile).where(eq(schema.profile.id, 1));
+	return p;
+}
+
+async function hardRideKind(db: DB, profile: Profile, phase: Phase, today: string) {
+	const rides = await db.select({ id: schema.loggedCardio.id }).from(schema.loggedCardio);
+	return lthrTestDue(profile, rides.length, today) && phase !== 'deload' ? ('lthr_test' as const) : qualityKind(phase);
+}
+
+// ---------------------------------------------------------------- generate
+
 export interface GenerateResult {
 	blockId: number;
 	sessions: number;
 	exercises: number;
 }
 
-/** Build (or rebuild) the active week's sessions for a given phase. Deletes the
+/** Build (or rebuild) the active week for a phase, starting at `start`. Deletes the
  *  block's existing planned sessions first, so only the current week exists. */
-async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Profile, today: Date): Promise<number> {
+async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Profile, start: string): Promise<number> {
 	const goal = profile.currentGoal as Goal;
 	const cfg = GOALS[goal];
 	const sessionsPerWeek = profile.sessionsPerWeek;
 
 	await db.delete(schema.plannedSessions).where(eq(schema.plannedSessions.blockId, blockId));
+	await db.update(schema.blocks).set({ weekStartDate: start }).where(eq(schema.blocks.id, blockId));
 
 	const ctx = await loadContext(db);
-	const commitments = await db.select().from(schema.recurringCommitments);
+	const week = await weekContext(db, start);
+	const templates = weekTemplates(profile.splitType, sessionsPerWeek);
 
-	// Fold any dated games falling in this week into the recovery schedule, so the
-	// engine keeps legs off the day before a game just like a recurring practice.
-	const weekEnd = new Date(today);
-	weekEnd.setDate(weekEnd.getDate() + 6);
-	const games = await db
-		.select()
-		.from(schema.datedEvents)
-		.where(and(gte(schema.datedEvents.date, iso(today)), lte(schema.datedEvents.date, iso(weekEnd))));
-	const gameWeekdays = games.map((g) => new Date(g.date + 'T00:00:00').getDay());
-	const hockey = [...new Set([...commitments.map((c) => c.weekday), ...gameWeekdays])];
+	const plan = planWeek({
+		dates: week.dates,
+		games: week.games,
+		unavailable: week.unavailable,
+		noLower: week.noLower,
+		lifts: templates.map((t, i) => ({ id: i, legLoad: t.legLoad })),
+		rides: Math.max(0, profile.ridesPerWeek ?? 0),
+		intervalsAllowed: true
+	});
 
-	const liftWeekdays = chooseLiftWeekdays(hockey, sessionsPerWeek);
-	const placed = assignTemplatesToDays(liftWeekdays, weekTemplates(profile.splitType, sessionsPerWeek), hockey);
-
-	const todayWd = today.getDay();
-	const days = liftWeekdays
-		.map((wd, i) => {
-			const date = new Date(today);
-			date.setDate(date.getDate() + ((wd - todayWd + 7) % 7));
-			return { date: iso(date), template: placed[i] };
-		})
-		.sort((a, b) => a.date.localeCompare(b.date));
+	// Lift days: placed ones on their date, unplaced ones kept as 'skipped' (the
+	// phase-extension logic counts them as missed unless a reflow finds room).
+	const liftDays: { template: DayTemplate; date: string; placed: boolean }[] = templates.map((template, i) => {
+		const p = plan.placements.find((x) => x.kind === 'lift' && x.liftId === i);
+		return { template, date: p?.date ?? week.dates[6], placed: Boolean(p) };
+	});
+	liftDays.sort((a, b) => a.date.localeCompare(b.date));
 
 	const range = cfg.repRange[phase];
 	const setCount = cfg.sets[phase];
 	const maxExercises = Math.max(3, Math.floor(profile.timeBudgetMin / 9));
 
-	const dayCandidates = days.map(({ template }) =>
+	const dayCandidates = liftDays.map(({ template }) =>
 		template.slots.slice(0, maxExercises).map((slot) => ({ slot, options: candidatesFor(slot, ctx) }))
 	);
-	const aiInput: DayPlan[] = days.map(({ template }, d) => ({
+	const aiInput: DayPlan[] = liftDays.map(({ template }, d) => ({
 		label: template.name,
 		slots: dayCandidates[d].map(({ slot, options }) => ({
 			role: slot.role,
@@ -177,14 +251,23 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 		}))
 	}));
 
-	const picks = await selectExercises(goal, phase, aiInput);
+	const picks = liftDays.length ? await selectExercises(goal, phase, aiInput) : null;
 	console.log(`[ai] exercise selection ${picks !== null ? 'USED (Claude)' : 'fell back (deterministic)'}`);
 
 	let exercises = 0;
-	for (let d = 0; d < days.length; d++) {
+	for (let d = 0; d < liftDays.length; d++) {
 		const [session] = await db
 			.insert(schema.plannedSessions)
-			.values({ blockId, date: days[d].date, phase, orderIndex: d })
+			.values({
+				blockId,
+				date: liftDays[d].date,
+				phase,
+				orderIndex: d,
+				kind: 'lift',
+				template: liftDays[d].template.name,
+				legLoad: liftDays[d].template.legLoad,
+				status: liftDays[d].placed ? 'planned' : 'skipped'
+			})
 			.returning({ id: schema.plannedSessions.id });
 		const rows = [];
 		for (let i = 0; i < dayCandidates[d].length; i++) {
@@ -199,12 +282,27 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 			exercises += rows.length;
 		}
 	}
+
+	// Rides.
+	const hardKind = await hardRideKind(db, profile, phase, start);
+	const rides = plan.placements.filter((p): p is Extract<typeof p, { kind: 'ride' }> => p.kind === 'ride');
+	let checkRideGiven = false;
+	for (const r of rides) {
+		const kind = r.hard ? hardKind : 'z2';
+		const checkRide = phase === 'onramp' && kind === 'z2' && !isWeekend(r.date) && !checkRideGiven;
+		if (checkRide) checkRideGiven = true;
+		const [session] = await db
+			.insert(schema.plannedSessions)
+			.values({ blockId, date: r.date, phase, kind: 'cardio', template: null, legLoad: 0 })
+			.returning({ id: schema.plannedSessions.id });
+		await db.insert(schema.plannedCardio).values({ sessionId: session.id, kind, checkRide });
+	}
 	return exercises;
 }
 
 /** Start a fresh block (On-Ramp week 1) from the current profile + working maxes. */
 export async function generatePlan(db: DB, today = new Date()): Promise<GenerateResult> {
-	const [profile] = await db.select().from(schema.profile).where(eq(schema.profile.id, 1));
+	const profile = await getProfile(db);
 	if (!profile) throw new Error('No profile — run setup first.');
 	const sessionsPerWeek = profile.sessionsPerWeek;
 
@@ -225,7 +323,7 @@ export async function generatePlan(db: DB, today = new Date()): Promise<Generate
 		}))
 	);
 
-	const exercises = await generateWeek(db, block.id, 'onramp', profile, today);
+	const exercises = await generateWeek(db, block.id, 'onramp', profile, iso(today));
 	return { blockId: block.id, sessions: sessionsPerWeek, exercises };
 }
 
@@ -235,19 +333,24 @@ export interface AdvanceResult {
 }
 
 /**
- * Move the active block forward. If the current phase's target sessions are
+ * Move the active block forward. If the current phase's target lift sessions are
  * banked → advance to the next phase (weights climb; after Deload, start a new
- * block). If sessions were missed (banked < target) → EXTEND the phase with
- * another week so the intended work still gets banked.
+ * block). If lift sessions were missed (banked < target) → EXTEND the phase with
+ * another week so the intended work still gets banked. Rides don't count toward
+ * the phase target — cardio progresses on its own (engine/cardio.ts).
  */
 export async function advanceWeek(db: DB, today = new Date()): Promise<AdvanceResult | null> {
-	const [profile] = await db.select().from(schema.profile).where(eq(schema.profile.id, 1));
+	const profile = await getProfile(db);
 	if (!profile) return null;
 	const [block] = await db.select().from(schema.blocks).where(eq(schema.blocks.status, 'active'));
 	if (!block) return null;
 
 	const sessions = await db.select().from(schema.plannedSessions).where(eq(schema.plannedSessions.blockId, block.id));
-	const completed = sessions.filter((s) => s.status === 'completed').length;
+	const completed = sessions.filter((s) => s.status === 'completed' && s.kind === 'lift').length;
+
+	// If something was already done today, the new week starts tomorrow (no double day).
+	const todayIso = iso(today);
+	const start = sessions.some((s) => s.status === 'completed' && s.date === todayIso) ? addDays(todayIso, 1) : todayIso;
 
 	const phases = await db.select().from(schema.blockPhases).where(eq(schema.blockPhases.blockId, block.id));
 	const cur = phases.find((p) => p.phase === block.currentPhase);
@@ -262,7 +365,7 @@ export async function advanceWeek(db: DB, today = new Date()): Promise<AdvanceRe
 				.set({ bankedSessions: banked, actualWeeks: cur.actualWeeks + 1 })
 				.where(eq(schema.blockPhases.id, cur.id));
 		await db.update(schema.blocks).set({ currentWeekIndex: block.currentWeekIndex + 1 }).where(eq(schema.blocks.id, block.id));
-		await generateWeek(db, block.id, block.currentPhase as Phase, profile, today);
+		await generateWeek(db, block.id, block.currentPhase as Phase, profile, start);
 		return { kind: 'extended', phase: block.currentPhase as Phase };
 	}
 
@@ -270,7 +373,7 @@ export async function advanceWeek(db: DB, today = new Date()): Promise<AdvanceRe
 	if (cur) await db.update(schema.blockPhases).set({ bankedSessions: banked }).where(eq(schema.blockPhases.id, cur.id));
 
 	if (block.currentPhase === 'deload') {
-		await generatePlan(db, today); // block finished → fresh block from climbed maxes
+		await generatePlan(db, new Date(start + 'T12:00:00')); // block finished → fresh block from climbed maxes
 		return { kind: 'newblock', phase: 'onramp' };
 	}
 	const next = PHASE_ORDER[PHASE_ORDER.indexOf(block.currentPhase as Phase) + 1];
@@ -278,8 +381,138 @@ export async function advanceWeek(db: DB, today = new Date()): Promise<AdvanceRe
 		.update(schema.blocks)
 		.set({ currentPhase: next, currentWeekIndex: block.currentWeekIndex + 1 })
 		.where(eq(schema.blocks.id, block.id));
-	await generateWeek(db, block.id, next, profile, today);
+	await generateWeek(db, block.id, next, profile, start);
 	return { kind: 'advanced', phase: next };
+}
+
+/** The current week's first date (falls back to the earliest session date). */
+export async function currentWeekStart(db: DB, block: typeof schema.blocks.$inferSelect): Promise<string> {
+	if (block.weekStartDate) return block.weekStartDate;
+	const sessions = await db.select({ date: schema.plannedSessions.date }).from(schema.plannedSessions).where(eq(schema.plannedSessions.blockId, block.id));
+	return sessions.map((s) => s.date).sort()[0] ?? iso();
+}
+
+/** Auto-advance once the planning week is over (so missed weeks extend on their own). */
+export async function ensureCurrentWeek(db: DB, today = new Date()): Promise<AdvanceResult | null> {
+	const [block] = await db.select().from(schema.blocks).where(eq(schema.blocks.status, 'active'));
+	if (!block) return null;
+	const start = await currentWeekStart(db, block);
+	if (iso(today) > addDays(start, 6)) {
+		console.log(`[plan] week of ${start} is over — advancing`);
+		return advanceWeek(db, today);
+	}
+	return null;
+}
+
+// ---------------------------------------------------------------- reflow
+
+export interface Move {
+	sessionId: number;
+	label: string;
+	from: string;
+	to: string | null; // null = couldn't fit this week
+}
+
+const sessionLabel = (s: Session, cardioKind?: string) =>
+	s.kind === 'lift' ? (s.template ?? 'Lift') : cardioKind === 'z2' || !cardioKind ? 'Zone 2 ride' : cardioKind === 'lthr_test' ? 'Zone test' : 'Intervals';
+
+/**
+ * Re-place this week's not-yet-done sessions from `today` on, around the latest
+ * games, busy evenings and check-ins. Completed sessions never move. Returns what
+ * moved, for the Today screen / notification.
+ */
+export async function reflowWeek(db: DB, today = new Date()): Promise<Move[]> {
+	const profile = await getProfile(db);
+	const [block] = await db.select().from(schema.blocks).where(eq(schema.blocks.status, 'active'));
+	if (!profile || !block) return [];
+	const start = await currentWeekStart(db, block);
+	const todayIso = iso(today);
+	const week = await weekContext(db, start);
+
+	const sessions = await db.select().from(schema.plannedSessions).where(eq(schema.plannedSessions.blockId, block.id));
+	const cardioRows = sessions.length
+		? await db
+				.select()
+				.from(schema.plannedCardio)
+				.where(inArray(schema.plannedCardio.sessionId, sessions.map((s) => s.id)))
+		: [];
+	const cardioBySession = new Map(cardioRows.map((c) => [c.sessionId, c]));
+
+	const done = sessions.filter((s) => s.status === 'completed');
+	// A session already started today stays put too.
+	const pinned = sessions.filter((s) => s.status !== 'completed' && s.startedAt && s.date === todayIso);
+	const movable = sessions.filter((s) => s.status !== 'completed' && !pinned.includes(s));
+
+	const locked: LockedSession[] = [...done, ...pinned].map((s) => {
+		const ck = cardioBySession.get(s.id);
+		return { date: s.date, kind: s.kind, legLoad: s.legLoad, hard: Boolean(ck && ck.kind !== 'z2') };
+	});
+
+	const movableLifts = movable.filter((s) => s.kind === 'lift');
+	const movableRides = movable.filter((s) => s.kind === 'cardio');
+	const hardDone = locked.some((l) => l.hard);
+
+	const plan = planWeek({
+		dates: week.dates,
+		openFrom: todayIso > start ? todayIso : start,
+		games: week.games,
+		unavailable: week.unavailable,
+		noLower: week.noLower,
+		locked,
+		lifts: movableLifts.map((s) => ({ id: s.id, legLoad: (s.legLoad >= 2 ? 2 : s.legLoad) as 0 | 1 | 2 })),
+		rides: movableRides.length,
+		intervalsAllowed: !hardDone
+	});
+
+	const moves: Move[] = [];
+	const phase = block.currentPhase as Phase;
+	const hardKind = await hardRideKind(db, profile, phase, start);
+
+	for (const s of movableLifts) {
+		const p = plan.placements.find((x) => x.kind === 'lift' && x.liftId === s.id);
+		const to = p?.date ?? null;
+		const status = to ? 'planned' : 'skipped';
+		if (to !== s.date || status !== s.status) {
+			await db
+				.update(schema.plannedSessions)
+				.set({ date: to ?? s.date, status, checkin: s.checkin === 'skip' ? null : s.checkin })
+				.where(eq(schema.plannedSessions.id, s.id));
+			if (to !== s.date || status === 'skipped') moves.push({ sessionId: s.id, label: sessionLabel(s), from: s.date, to });
+		}
+	}
+
+	// Rides are interchangeable: keep each on its day if that day is still a ride
+	// day, otherwise hand it the next free ride placement.
+	const ridePlacements = plan.placements.filter((p): p is Extract<typeof p, { kind: 'ride' }> => p.kind === 'ride');
+	const unclaimed = [...ridePlacements];
+	const assignment = new Map<number, (typeof ridePlacements)[number] | null>();
+	for (const s of movableRides) {
+		const i = unclaimed.findIndex((p) => p.date === s.date);
+		if (i >= 0) assignment.set(s.id, unclaimed.splice(i, 1)[0]);
+	}
+	for (const s of movableRides) if (!assignment.has(s.id)) assignment.set(s.id, unclaimed.shift() ?? null);
+
+	for (const s of movableRides) {
+		const p = assignment.get(s.id) ?? null;
+		const ck = cardioBySession.get(s.id);
+		const oldKind = ck?.kind ?? 'z2';
+		const newKind = p ? (p.hard ? hardKind : 'z2') : oldKind;
+		const to = p?.date ?? null;
+		const status = to ? 'planned' : 'skipped';
+		if (to !== s.date || status !== s.status) {
+			await db
+				.update(schema.plannedSessions)
+				.set({ date: to ?? s.date, status, checkin: s.checkin === 'skip' ? null : s.checkin })
+				.where(eq(schema.plannedSessions.id, s.id));
+			moves.push({ sessionId: s.id, label: sessionLabel(s, newKind), from: s.date, to });
+		}
+		if (ck && newKind !== oldKind) {
+			await db.update(schema.plannedCardio).set({ kind: newKind, prescription: null }).where(eq(schema.plannedCardio.id, ck.id));
+			if (to === s.date) moves.push({ sessionId: s.id, label: `${sessionLabel(s, oldKind)} → ${sessionLabel(s, newKind)}`, from: s.date, to });
+		}
+	}
+	if (moves.length) console.log(`[plan] reflow: ${moves.map((m) => `${m.label} ${m.from}→${m.to ?? 'unplaced'}`).join(', ')}`);
+	return moves;
 }
 
 function buildPrescription(

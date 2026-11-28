@@ -166,6 +166,88 @@ export const TABLES: { name: string; ddl: string }[] = [
 	FOREIGN KEY (\`exercise_id\`) REFERENCES \`exercises\`(\`id\`) ON UPDATE no action ON DELETE no action,
 	FOREIGN KEY (\`block_id\`) REFERENCES \`blocks\`(\`id\`) ON UPDATE no action ON DELETE cascade
 )`
+	},
+	{
+		name: 'busy_blocks',
+		ddl: `CREATE TABLE IF NOT EXISTS \`busy_blocks\` (
+	\`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	\`date\` text NOT NULL,
+	\`start_minute\` integer NOT NULL,
+	\`end_minute\` integer NOT NULL,
+	\`label\` text NOT NULL,
+	\`calendar\` text NOT NULL,
+	\`external_uid\` text
+)`
+	},
+	{
+		name: 'planned_cardio',
+		ddl: `CREATE TABLE IF NOT EXISTS \`planned_cardio\` (
+	\`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	\`session_id\` integer NOT NULL,
+	\`kind\` text DEFAULT 'z2' NOT NULL,
+	\`check_ride\` integer DEFAULT false NOT NULL,
+	\`prescription\` text,
+	FOREIGN KEY (\`session_id\`) REFERENCES \`planned_sessions\`(\`id\`) ON UPDATE no action ON DELETE cascade
+)`
+	},
+	{
+		name: 'logged_cardio',
+		ddl: `CREATE TABLE IF NOT EXISTS \`logged_cardio\` (
+	\`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	\`session_id\` integer,
+	\`date\` text NOT NULL,
+	\`started_at\` integer,
+	\`duration_s\` integer NOT NULL,
+	\`avg_hr\` integer,
+	\`max_hr\` integer,
+	\`drift\` real,
+	\`hrr1\` integer,
+	\`time_in_zones\` text,
+	\`check_ride_hr\` integer,
+	\`rpe\` integer,
+	\`kind\` text DEFAULT 'other' NOT NULL,
+	\`source\` text DEFAULT 'manual' NOT NULL,
+	\`external_id\` text,
+	\`hr_stream\` text,
+	\`note\` text,
+	\`created_at\` integer NOT NULL,
+	FOREIGN KEY (\`session_id\`) REFERENCES \`planned_sessions\`(\`id\`) ON UPDATE no action ON DELETE set null
+)`
+	},
+	{
+		name: 'cardio_state',
+		ddl: `CREATE TABLE IF NOT EXISTS \`cardio_state\` (
+	\`id\` integer PRIMARY KEY DEFAULT 1 NOT NULL,
+	\`z2_short_min\` integer DEFAULT 30 NOT NULL,
+	\`z2_long_min\` integer DEFAULT 40 NOT NULL,
+	\`z2_streak\` integer DEFAULT 0 NOT NULL,
+	\`z2_last_step_week\` text,
+	\`interval_level\` integer DEFAULT 0 NOT NULL,
+	\`shift_level\` integer DEFAULT 0 NOT NULL,
+	\`hard_last_step_week\` text,
+	\`updated_at\` integer NOT NULL
+)`
+	},
+	{
+		name: 'checkins',
+		ddl: `CREATE TABLE IF NOT EXISTS \`checkins\` (
+	\`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	\`date\` text NOT NULL,
+	\`session_id\` integer,
+	\`level\` text NOT NULL,
+	\`time_cap_min\` integer,
+	\`note\` text,
+	\`source\` text DEFAULT 'tap' NOT NULL,
+	\`created_at\` integer NOT NULL,
+	FOREIGN KEY (\`session_id\`) REFERENCES \`planned_sessions\`(\`id\`) ON UPDATE no action ON DELETE set null
+)`
+	},
+	{
+		name: 'meta',
+		ddl: `CREATE TABLE IF NOT EXISTS \`meta\` (
+	\`key\` text PRIMARY KEY NOT NULL,
+	\`value\` text NOT NULL
+)`
 	}
 ];
 
@@ -174,7 +256,45 @@ export const TABLES: { name: string; ddl: string }[] = [
  * definition as it goes after `ADD COLUMN`. SQLite can't ADD a NOT NULL column
  * without a default, so every entry here must be nullable or have a DEFAULT.
  */
-export const COLUMNS: { table: string; column: string; ddl: string }[] = [];
+export const COLUMNS: { table: string; column: string; ddl: string }[] = [
+	// Phase 9 (v1.2.0): cardio, calendar, notifications, check-ins, rides
+	{ table: 'profile', column: 'age', ddl: "integer" },
+	{ table: 'profile', column: 'resting_hr', ddl: "integer" },
+	{ table: 'profile', column: 'hrmax_observed', ddl: "integer" },
+	{ table: 'profile', column: 'lthr', ddl: "integer" },
+	{ table: 'profile', column: 'lthr_tested_at', ddl: "text" },
+	{ table: 'profile', column: 'rides_per_week', ddl: "integer DEFAULT 2 NOT NULL" },
+	{ table: 'profile', column: 'games_calendar', ddl: "text" },
+	{ table: 'profile', column: 'game_match', ddl: "text DEFAULT '^hockey' NOT NULL" },
+	{ table: 'profile', column: 'busy_calendars', ddl: "text DEFAULT '[]' NOT NULL" },
+	{ table: 'profile', column: 'weekday_window_start', ddl: "integer DEFAULT 1200 NOT NULL" },
+	{ table: 'profile', column: 'weekday_window_end', ddl: "integer DEFAULT 1320 NOT NULL" },
+	{ table: 'profile', column: 'weekend_window_start', ddl: "integer DEFAULT 780 NOT NULL" },
+	{ table: 'profile', column: 'weekend_window_end', ddl: "integer DEFAULT 1080 NOT NULL" },
+	{ table: 'profile', column: 'min_busy_minutes', ddl: "integer DEFAULT 30 NOT NULL" },
+	{ table: 'profile', column: 'last_calendar_sync', ddl: "integer" },
+	{ table: 'profile', column: 'last_calendar_error', ddl: "text" },
+	{ table: 'profile', column: 'notify_target', ddl: "text" },
+	{ table: 'profile', column: 'notify_weekday', ddl: "text DEFAULT '20:00' NOT NULL" },
+	{ table: 'profile', column: 'notify_weekend', ddl: "text DEFAULT '12:30' NOT NULL" },
+	{ table: 'profile', column: 'short_cap_min', ddl: "integer DEFAULT 30 NOT NULL" },
+	{ table: 'profile', column: 'wahoo_package', ddl: "text DEFAULT 'com.wahoofitness.fitness' NOT NULL" },
+	{ table: 'profile', column: 'last_wahoo_sync', ddl: "integer" },
+	{ table: 'profile', column: 'last_wahoo_error', ddl: "text" },
+	{ table: 'dated_events', column: 'source', ddl: "text DEFAULT 'manual' NOT NULL" },
+	{ table: 'dated_events', column: 'external_uid', ddl: "text" },
+	{ table: 'dated_events', column: 'start_minute', ddl: "integer" },
+	{ table: 'blocks', column: 'week_start_date', ddl: "text" },
+	{ table: 'planned_sessions', column: 'kind', ddl: "text DEFAULT 'lift' NOT NULL" },
+	{ table: 'planned_sessions', column: 'template', ddl: "text" },
+	{ table: 'planned_sessions', column: 'leg_load', ddl: "integer DEFAULT 0 NOT NULL" },
+	{ table: 'planned_sessions', column: 'checkin', ddl: "text" },
+	{ table: 'planned_sessions', column: 'time_cap_min', ddl: "integer" },
+	{ table: 'planned_sessions', column: 'notified_at', ddl: "integer" },
+	{ table: 'planned_sessions', column: 'rpe', ddl: "integer" },
+	{ table: 'planned_sessions', column: 'phase_log', ddl: "text" },
+	{ table: 'planned_sessions', column: 'started_at', ddl: "integer" },
+];
 
 async function tableColumns(client: Client, table: string): Promise<Set<string>> {
 	const r = await client.execute(`PRAGMA table_info(\`${table}\`)`);

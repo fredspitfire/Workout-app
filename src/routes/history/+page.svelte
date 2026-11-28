@@ -11,6 +11,24 @@
 	}
 	const compact = (sets: { weight: number; reps: number }[]) =>
 		sets.map((s) => `${s.weight}×${s.reps}`).join(', ');
+	const rideName: Record<string, string> = {
+		z2: 'Zone 2 ride',
+		intervals: 'Intervals',
+		shift: 'Shift intervals',
+		lthr_test: 'Zone test',
+		other: 'Bike ride'
+	};
+	const rideDetail = (r: (typeof data.days)[number]['rides'][number]) =>
+		[
+			`${r.minutes} min`,
+			r.avgHr ? `avg ${r.avgHr}` : null,
+			r.maxHr ? `max ${r.maxHr}` : null,
+			r.drift !== null && r.drift !== undefined ? `drift ${r.drift}%` : null,
+			r.rpe ? `RPE ${r.rpe}` : null,
+			r.zones ? `Z2 ${Math.round((r.zones.z2 ?? 0) / 60)} min` : null
+		]
+			.filter(Boolean)
+			.join(' · ');
 </script>
 
 <main>
@@ -26,6 +44,12 @@
 			<section class="card">
 				<h2>{dayName(day.date)}</h2>
 				<ul>
+					{#each day.rides as r}
+						<li>
+							<span class="name">🚲 {rideName[r.kind] ?? 'Bike ride'}{#if r.source === 'wahoo'}<span class="tag">Wahoo</span>{/if}</span>
+							<span class="sets">{rideDetail(r)}</span>
+						</li>
+					{/each}
 					{#each day.exercises as ex}
 						<li>
 							<span class="name">{ex.name}{#if ex.source === 'jefit_import'}<span class="tag">imported</span>{/if}</span>

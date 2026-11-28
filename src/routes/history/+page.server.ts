@@ -9,8 +9,19 @@ export const load: PageServerLoad = async () => {
 		.from(schema.loggedSets)
 		.orderBy(desc(schema.loggedSets.date))
 		.limit(40);
-	const dates = dateRows.map((r) => r.date);
+	const rides = await db.select().from(schema.loggedCardio).orderBy(desc(schema.loggedCardio.date)).limit(40);
+	const dates = [...new Set([...dateRows.map((r) => r.date), ...rides.map((r) => r.date)])].sort().reverse().slice(0, 40);
 	if (dates.length === 0) return { days: [] };
+	const rideView = (r: (typeof rides)[number]) => ({
+		kind: r.kind,
+		minutes: Math.round(r.durationS / 60),
+		avgHr: r.avgHr,
+		maxHr: r.maxHr,
+		drift: r.drift,
+		rpe: r.rpe,
+		source: r.source,
+		zones: r.timeInZones ? (JSON.parse(r.timeInZones) as Record<string, number>) : null
+	});
 
 	const rows = await db
 		.select({
@@ -36,9 +47,11 @@ export const load: PageServerLoad = async () => {
 		exMap.get(r.exerciseId)!.sets.push({ weight: r.weight, reps: r.reps });
 	}
 
-	const days = dates
-		.filter((d) => byDate.has(d))
-		.map((date) => ({ date, exercises: [...byDate.get(date)!.values()] }));
+	const days = dates.map((date) => ({
+		date,
+		exercises: byDate.has(date) ? [...byDate.get(date)!.values()] : [],
+		rides: rides.filter((r) => r.date === date).map(rideView)
+	}));
 
 	return { days };
 };

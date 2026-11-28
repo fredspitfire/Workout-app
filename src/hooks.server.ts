@@ -56,6 +56,10 @@ export const init: ServerInit = async () => {
  */
 export const handleError: HandleServerError = ({ error, event, status, message }) => {
 	const id = Math.random().toString(36).slice(2, 8);
+	if (status === 404) {
+		console.warn(`[404] ${event.request.method} ${event.url.pathname}`);
+		return { message, id };
+	}
 	console.error(
 		`[error ${id}] ${event.request.method} ${event.url.pathname} (${status}) ${message}`,
 		error

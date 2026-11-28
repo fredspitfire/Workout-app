@@ -113,8 +113,42 @@
 		</section>
 
 		<section class="card">
-			<h2>Fixed commitments</h2>
-			<p class="hint">Days the plan must work around (e.g. hockey). The engine keeps lifting off these and protects recovery near them.</p>
+			<h2>You</h2>
+			<p class="hint">Used to set your heart-rate zones until a 30-minute zone test gives the real numbers.</p>
+			<div class="row">
+				<label class="field">
+					<span>Age</span>
+					<input type="number" name="age" min="10" max="100" value={p?.age ?? ''} placeholder="e.g. 36" />
+				</label>
+				<label class="field">
+					<span>Resting HR (optional)</span>
+					<input type="number" name="restingHr" min="30" max="120" value={p?.restingHr ?? ''} />
+				</label>
+			</div>
+		</section>
+
+		<section class="card">
+			<h2>Cardio</h2>
+			<p class="hint">Bike rides go on their own days, never on lift days, and get scheduled around your games.</p>
+			<div class="row">
+				<label class="field">
+					<span>Bike rides / week</span>
+					<input type="number" name="ridesPerWeek" min="0" max="5" value={p?.ridesPerWeek ?? 2} />
+				</label>
+				<label class="field">
+					<span>Tested LTHR (optional)</span>
+					<input type="number" name="lthr" min="100" max="210" value={p?.lthr ?? ''} placeholder="from a zone test" />
+				</label>
+			</div>
+			<label class="field">
+				<span>Wahoo app package (Android)</span>
+				<input type="text" name="wahooPackage" value={p?.wahooPackage ?? 'com.wahoofitness.fitness'} />
+			</label>
+		</section>
+
+		<section class="card">
+			<h2>Fixed weekly games</h2>
+			<p class="hint">Days you play every week (e.g. Sunday). Other games come from your calendar. Lifting stays off the day before, and recovery is protected around them.</p>
 			<label class="field">
 				<span>Label</span>
 				<input type="text" name="commitmentLabel" value={existingLabel} placeholder="Hockey" />

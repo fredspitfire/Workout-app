@@ -138,6 +138,7 @@
 		<a class="back" href="/">‹ Today</a>
 		<span class="count">{view + 1} / {n}</span>
 	</header>
+	{#each data.notes as note}<p class="adjnote">{note}</p>{/each}
 
 	<div class="dots">
 		{#each exercises as _, i}
@@ -460,5 +461,13 @@
 		border-color: var(--success);
 		color: #06210f;
 		font-weight: 700;
+	}
+	.adjnote {
+		margin: 0 0 10px;
+		padding: 8px 12px;
+		border-radius: 10px;
+		background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+		border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+		font-size: 13px;
 	}
 </style>

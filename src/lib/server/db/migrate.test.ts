@@ -23,7 +23,7 @@ async function columnsOf(table: string): Promise<Set<string>> {
 describe('startup migrations', () => {
 	it('builds the full schema on an empty database', async () => {
 		const applied = await migrate(client);
-		expect(applied.length).toBe(TABLES.length);
+		expect(applied.filter((a) => a.startsWith('create table')).length).toBe(TABLES.length);
 		expect(await pendingChanges(client)).toEqual([]);
 	});
 

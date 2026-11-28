@@ -2,7 +2,7 @@ import { redirect, fail } from '@sveltejs/kit';
 import { and, asc, desc, eq, ne } from 'drizzle-orm';
 import { db, schema } from '$lib/server/db';
 import { advanceWeek } from '$lib/server/plan/generatePlan';
-import { topAchieved, type WorkingSet } from '$lib/engine';
+import { topAchieved, adjustLiftSession, type WorkingSet, type Phase } from '$lib/engine';
 import type { PageServerLoad, Actions } from './$types';
 
 const isoDate = (d: Date) =>
@@ -26,10 +26,16 @@ export const load: PageServerLoad = async ({ url }) => {
 		: await db
 				.select()
 				.from(schema.plannedSessions)
-				.where(and(eq(schema.plannedSessions.blockId, block.id), eq(schema.plannedSessions.date, today)));
-	if (!session) throw redirect(303, '/'); // nothing to log
+				.where(
+					and(
+						eq(schema.plannedSessions.blockId, block.id),
+						eq(schema.plannedSessions.date, today),
+						eq(schema.plannedSessions.kind, 'lift')
+					)
+				);
+	if (!session || session.kind !== 'lift') throw redirect(303, '/'); // nothing to log here
 
-	const exercises = await db
+	const planned = await db
 		.select({
 			exerciseId: schema.plannedExercises.exerciseId,
 			name: schema.exercises.name,
@@ -46,6 +52,12 @@ export const load: PageServerLoad = async ({ url }) => {
 		.innerJoin(schema.exercises, eq(schema.exercises.id, schema.plannedExercises.exerciseId))
 		.where(eq(schema.plannedExercises.sessionId, session.id))
 		.orderBy(asc(schema.plannedExercises.orderIndex));
+
+	// Apply today's check-in (tired / short on time) to what's shown and logged.
+	const { exercises, notes } = adjustLiftSession(planned, session.phase as Phase, {
+		tired: session.checkin === 'tired',
+		timeCapMin: session.checkin === 'short' ? session.timeCapMin : null
+	});
 
 	// Recent history per exercise (last 3 sessions of that lift, app + imported).
 	const history: Record<number, { date: string; sets: { weight: number; reps: number }[] }[]> = {};
@@ -64,7 +76,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		history[ex.exerciseId] = [...byDate.entries()].slice(0, 3).map(([date, sets]) => ({ date, sets }));
 	}
 
-	return { profile, block, session, exercises, history };
+	return { profile, block, session, exercises, history, notes };
 };
 
 interface FinishPayload {
