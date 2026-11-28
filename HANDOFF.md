@@ -5,7 +5,8 @@ owner can drop the subscription) and adds what JEFIT can't: planning around a re
 hockey-game calendar and recovering gracefully from missed workouts.
 
 - **Owner/only user:** trains at home (full gym: barbell, dumbbells, rack, cables,
-  machines), plays hockey on fixed days (Tue/Thu) + occasional dated games.
+  machines), plays hockey on a fixed weekly day (Sunday) + other games entered in Google Calendar
+  (synced via HA, planned in PLAN.md 9.1). Until that lands, set hockey days in /setup.
 - **Repo:** https://github.com/fredspitfire/Workout-app (branch `main`)
 - **Full product plan:** [PLAN.md](PLAN.md) (plan of record: principles, roadmap, decisions)
 
@@ -205,9 +206,9 @@ serving real data on the LAN, nightly backups landing on `/share/coach/backups`.
 
 ## Roadmap
 
-Next up: housekeeping (9a), then **cardio (Phase 9)**, then HTTPS via Tailscale
-(Phase 11, needed for live heart rate), then live HR from the Wahoo strap (9.2), then
-engine fidelity (Phase 10). Full detail, including the research basis, in
+Next up: housekeeping (9a: local add-on build so the repo can stay private, Sonnet 5.5),
+then calendar sync + daily check-in (9.1–9.2), cardio (9.3–9.6), Wahoo ride sync (9.7),
+then engine fidelity (Phase 10). Full detail, including the research basis, in
 [PLAN.md](PLAN.md).
 
 ## Known limitations / notes
