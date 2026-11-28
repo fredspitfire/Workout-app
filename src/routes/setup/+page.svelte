@@ -1,5 +1,15 @@
 <script lang="ts">
-	let { data } = $props();
+	import { page } from '$app/state';
+	let { data, form } = $props();
+	const wahooParam = $derived(page.url.searchParams.get('wahoo'));
+	const toHm = (m: number | null | undefined, fb: string) =>
+		m === null || m === undefined ? fb : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+	const busySet = new Set<string>(data.busyCalendars);
+	const syncedAgo = (t: number | null | undefined) => {
+		if (!t) return 'never';
+		const min = Math.round((Date.now() - t) / 60000);
+		return min < 1 ? 'just now' : min < 60 ? `${min} min ago` : `${Math.round(min / 60)} h ago`;
+	};
 
 	const goals = [
 		{ id: 'strength', label: 'Strength', blurb: 'Heavier, lower reps' },
@@ -45,7 +55,7 @@
 		<p class="sub">Tell the engine your goal, time, and fixed commitments. You can change all of this later.</p>
 	</header>
 
-	<form method="POST">
+	<form method="POST" action="?/save">
 		<section class="card">
 			<h2>Goal</h2>
 			<div class="goals">
@@ -163,8 +173,115 @@
 			</div>
 		</section>
 
+		<section class="card">
+			<h2>Calendar (Home Assistant)</h2>
+			{#if !data.ha}
+				<p class="hint">Not connected to Home Assistant from here. This works inside the add-on. Games can still be added by hand on Today.</p>
+			{:else}
+				<input type="hidden" name="calendarSection" value="1" />
+				<p class="hint">Games come from your calendar. Events on the busy calendars that overlap your training time block that evening.</p>
+				{#if data.haError}<p class="err">Couldn’t read calendars: {data.haError}</p>{/if}
+				<label class="field">
+					<span>Calendar with your games</span>
+					<select name="gamesCalendar">
+						<option value="">— none —</option>
+						{#each data.calendars as c}<option value={c.entity_id} selected={p?.gamesCalendar === c.entity_id}>{c.name}</option>{/each}
+					</select>
+				</label>
+				<label class="field">
+					<span>Game titles start with (pattern)</span>
+					<input type="text" name="gameMatch" value={p?.gameMatch ?? '^hockey'} />
+				</label>
+				<p class="label">Busy calendars</p>
+				<div class="equip">
+					{#each data.calendars as c}
+						<label class="chip">
+							<input type="checkbox" name="busyCalendars" value={c.entity_id} checked={busySet.has(c.entity_id)} />
+							<span>{c.name}</span>
+						</label>
+					{/each}
+				</div>
+				<div class="row tight">
+					<label class="field"><span>Weekday training from</span><input type="time" name="weekdayWindowStart" value={toHm(p?.weekdayWindowStart, '20:00')} /></label>
+					<label class="field"><span>to</span><input type="time" name="weekdayWindowEnd" value={toHm(p?.weekdayWindowEnd, '22:00')} /></label>
+				</div>
+				<div class="row tight">
+					<label class="field"><span>Weekend training from</span><input type="time" name="weekendWindowStart" value={toHm(p?.weekendWindowStart, '13:00')} /></label>
+					<label class="field"><span>to</span><input type="time" name="weekendWindowEnd" value={toHm(p?.weekendWindowEnd, '18:00')} /></label>
+				</div>
+				<label class="field">
+					<span>Ignore events shorter than (min)</span>
+					<input type="number" name="minBusyMinutes" min="0" max="240" value={p?.minBusyMinutes ?? 30} />
+				</label>
+				<p class="subtle">Last sync: {syncedAgo(p?.lastCalendarSync)}{#if p?.lastCalendarError} · <span class="errtxt">{p.lastCalendarError}</span>{/if}</p>
+			{/if}
+		</section>
+
+		<section class="card">
+			<h2>Session reminders</h2>
+			{#if !data.ha}
+				<p class="hint">Reminders go through the Home Assistant app, so they work inside the add-on.</p>
+			{:else}
+				<input type="hidden" name="notifySection" value="1" />
+				<p class="hint">A notification on training days with Tired / Short on time / Can’t today buttons. Ignore it to go as planned.</p>
+				<label class="field">
+					<span>Phone</span>
+					<select name="notifyTarget">
+						<option value="">— off —</option>
+						{#each data.notifyTargets as t}<option value={t} selected={p?.notifyTarget === t}>{t.replace('mobile_app_', '')}</option>{/each}
+					</select>
+				</label>
+				<div class="row tight">
+					<label class="field"><span>Weekdays at</span><input type="time" name="notifyWeekday" value={p?.notifyWeekday ?? '20:00'} /></label>
+					<label class="field"><span>Weekends at</span><input type="time" name="notifyWeekend" value={p?.notifyWeekend ?? '12:30'} /></label>
+				</div>
+				<label class="field">
+					<span>“Short on time” means (min)</span>
+					<input type="number" name="shortCapMin" min="10" max="120" value={p?.shortCapMin ?? 30} />
+				</label>
+			{/if}
+		</section>
+
 		<button class="primary save" type="submit">Save &amp; continue</button>
 	</form>
+
+	<section class="card wahoo">
+		<h2>Wahoo rides</h2>
+		{#if !data.wahoo.configured}
+			<p class="hint">
+				To pull your rides automatically, create a personal app at developers.wahooligan.com (sandbox is fine), with the
+				redirect URI <code>{data.wahoo.redirectUri}</code> and scopes user_read, workouts_read, offline_data. Then put its
+				client id and secret in the add-on’s options and restart it.
+			</p>
+		{:else if !data.wahoo.connected}
+			<p class="hint">Connect once and the app imports each ride you record in the Wahoo app, with its heart-rate data.</p>
+			<a class="btnlink" href="/wahoo/connect">Connect Wahoo</a>
+			<form method="POST" action="?/wahooCode" class="inline">
+				<input type="text" name="code" placeholder="…or paste the code / redirect URL" autocomplete="off" />
+				<button type="submit">Use code</button>
+			</form>
+		{:else}
+			<p class="hint">
+				Connected · {data.wahoo.imported} ride{data.wahoo.imported === 1 ? '' : 's'} imported · last sync {syncedAgo(p?.lastWahooSync)}
+				{#if p?.lastWahooError}<br /><span class="errtxt">{p.lastWahooError}</span>{/if}
+			</p>
+			<div class="tools">
+				<form method="POST" action="?/wahooSync"><button type="submit">Sync rides now</button></form>
+				<form method="POST" action="?/wahooDisconnect"><button type="submit">Disconnect</button></form>
+			</div>
+		{/if}
+		{#if form?.wahooMsg}<p class="msg">{form.wahooMsg}</p>{/if}
+		{#if wahooParam === 'connected'}<p class="msg">Wahoo connected.</p>{:else if wahooParam === 'failed'}<p class="errtxt">Wahoo didn’t connect. Try again, or paste the code.</p>{/if}
+	</section>
+
+	{#if data.ha}
+		<div class="tools">
+			<form method="POST" action="?/syncNow"><button type="submit">Sync calendar now</button></form>
+			<form method="POST" action="?/testNotify"><button type="submit">Send test notification</button></form>
+		</div>
+		{#if form?.syncMsg}<p class="msg">{form.syncMsg}</p>{/if}
+		{#if form?.notifyMsg}<p class="msg">{form.notifyMsg}</p>{/if}
+	{/if}
 </main>
 
 <style>
@@ -332,5 +449,64 @@
 	.save {
 		height: 56px;
 		font-size: 17px;
+	}
+	.label {
+		font-size: 13px;
+		color: var(--muted);
+		margin: 0 0 8px;
+	}
+	.row.tight {
+		margin-top: 12px;
+	}
+	input[type='time'] {
+		min-height: var(--tap);
+		background: var(--surface-2);
+		border: 1px solid var(--border);
+		border-radius: 10px;
+		color: var(--text);
+		padding: 0 12px;
+		font: inherit;
+	}
+	.err,
+	.errtxt {
+		color: var(--danger);
+		font-size: 13px;
+	}
+	.tools {
+		display: flex;
+		gap: 8px;
+		margin-top: 14px;
+		flex-wrap: wrap;
+	}
+	.msg {
+		color: var(--accent-2);
+		font-size: 14px;
+	}
+	.wahoo {
+		margin-top: 14px;
+	}
+	.btnlink {
+		display: inline-flex;
+		align-items: center;
+		min-height: var(--tap);
+		padding: 0 16px;
+		border-radius: 12px;
+		background: var(--accent);
+		color: white;
+		font-weight: 600;
+		text-decoration: none;
+	}
+	.inline {
+		display: flex;
+		gap: 8px;
+		margin-top: 10px;
+	}
+	.inline input {
+		flex: 1;
+		min-width: 0;
+	}
+	code {
+		font-size: 12px;
+		word-break: break-all;
 	}
 </style>

@@ -11,6 +11,7 @@ import { createClient } from '@libsql/client';
 import { startBackupScheduler, runBackup, databaseFilePath } from '$lib/server/backup';
 import { migrate, pendingChanges } from '$lib/server/db/migrate';
 import { APP_VERSION } from '$lib/version';
+import { startJobs } from '$lib/server/jobs';
 import type { HandleServerError, ServerInit } from '@sveltejs/kit';
 
 const databaseUrl = () => env.DATABASE_URL ?? 'file:./data/coach.db';
@@ -46,6 +47,7 @@ export const init: ServerInit = async () => {
 		retention: env.BACKUP_RETENTION ? Number(env.BACKUP_RETENTION) : undefined,
 		hour: env.BACKUP_HOUR ? Number(env.BACKUP_HOUR) : undefined
 	});
+	startJobs();
 };
 
 /**

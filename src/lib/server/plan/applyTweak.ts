@@ -10,6 +10,8 @@ import * as schema from '../db/schema.ts';
 import { roundToIncrement } from '../../engine/index.ts';
 import { loadContext, DEFAULT_TOP, DEFAULT_ACC, type ExCtx } from './generatePlan.ts';
 import { tweakPlan, type TweakExercise } from '../ai/tweakPlan.ts';
+import { applyCheckin } from './checkin.ts';
+import { localIso } from '../../engine/dates.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 
@@ -92,5 +94,21 @@ export async function applyTweak(db: DB, request: string): Promise<TweakOutcome>
 		changed++;
 	}
 
-	return { ok: true, summary: result.summary, changed };
+	// "Kid was up all night" → a check-in on today's session, through the same path as the buttons.
+	let summary = result.summary;
+	if (result.checkin) {
+		const [today] = await db
+			.select()
+			.from(schema.plannedSessions)
+			.where(and(eq(schema.plannedSessions.blockId, block.id), eq(schema.plannedSessions.date, localIso())));
+		if (today && today.status !== 'completed') {
+			const c = await applyCheckin(db, today.id, result.checkin.level, { source: 'ai', timeCapMin: result.checkin.timeCapMin, note: request.slice(0, 200) });
+			summary = `${summary} ${c.summary}`.trim();
+			changed++;
+		} else {
+			summary = `${summary} (No session today to adjust.)`;
+		}
+	}
+
+	return { ok: true, summary, changed };
 }

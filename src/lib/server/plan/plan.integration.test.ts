@@ -4,17 +4,16 @@
  * auto-advance. AI is off (no key), so exercise picks are deterministic.
  */
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { createClient, type Client } from '@libsql/client';
-import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
+import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import { eq } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
-import { migrate } from '../db/migrate.ts';
+import { testDb, type TestDb } from '../../../test/db.ts';
 import { generatePlan, reflowWeek, ensureCurrentWeek } from './generatePlan.ts';
 import { applyCheckin } from './checkin.ts';
 import { logRide, getCardioState, rideView } from '../cardio/rides.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
-let client: Client;
+let t: TestDb;
 let db: DB;
 
 // Monday 2026-11-30 at noon local time.
@@ -38,9 +37,8 @@ const GROUPS: [string, string, boolean][] = [
 ];
 
 beforeEach(async () => {
-	client = createClient({ url: ':memory:' });
-	await migrate(client);
-	db = drizzle(client, { schema });
+	t = await testDb();
+	db = t.db;
 	await db.insert(schema.profile).values({
 		id: 1,
 		currentGoal: 'hockey',
@@ -64,7 +62,7 @@ beforeEach(async () => {
 	await db.insert(schema.recurringCommitments).values({ label: 'Hockey', weekday: 0 });
 	await db.insert(schema.datedEvents).values({ label: 'Hockey St-Liboire', date: '2026-12-03', source: 'calendar' });
 });
-afterEach(() => client.close());
+afterEach(() => t.close());
 
 async function week() {
 	const s = await db.select().from(schema.plannedSessions);

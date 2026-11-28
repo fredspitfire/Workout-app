@@ -3,4 +3,4 @@
  * (a test enforces it) and gets a CHANGELOG.md entry on every push.
  * Semantic versioning: patch = fixes, minor = features.
  */
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';

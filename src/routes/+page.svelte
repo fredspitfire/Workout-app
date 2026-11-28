@@ -195,7 +195,13 @@
 {#snippet gamesBox()}
 	<section class="card">
 		<h2>Hockey games</h2>
-		<p class="hint">Games from your calendar show up here automatically. Add one by hand if it isn’t in the calendar.</p>
+		<p class="hint">
+			Games from your calendar show up here automatically. Add one by hand if it isn’t in the calendar.
+			{#if data.calendar.configured}
+				{#if data.calendar.error}<br /><span class="calerr">Calendar sync failed: {data.calendar.error}</span>
+				{:else if data.calendar.lastSync}<br />Calendar synced {Math.max(0, Math.round((Date.now() - data.calendar.lastSync) / 60000))} min ago.{/if}
+			{:else}<br /><a href="/setup">Connect your calendar</a> to pick up games automatically.{/if}
+		</p>
 		{#if data.games?.length}
 			<ul class="games">
 				{#each data.games as g}
@@ -816,5 +822,8 @@
 		gap: 8px;
 		margin-top: 12px;
 		font-size: 14px;
+	}
+	.calerr {
+		color: var(--danger);
 	}
 </style>

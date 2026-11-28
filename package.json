@@ -39,6 +39,7 @@
 	},
 	"dependencies": {
 		"@anthropic-ai/sdk": "^0.107.0",
+		"@garmin/fitsdk": "^21.222.0",
 		"@libsql/client": "^0.17.4",
 		"drizzle-orm": "^0.45.2"
 	}

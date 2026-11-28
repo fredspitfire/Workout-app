@@ -3,6 +3,27 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.3.0 — 2026-11-28
+
+- **Calendar sync (Home Assistant).** Games are read from your calendar (titles
+  starting with "Hockey" by default). Events on chosen "busy" calendars that
+  overlap your training time block that evening. It syncs every 30 min and when
+  Today opens, and reflows the week whenever something changes.
+- **Session reminders** on your phone through the HA app: weekdays 20:00, weekends
+  12:30. Buttons for Tired / Short on time / Can’t today; ignore it to go as
+  planned. The notification updates to say what changed. No HA automation needed.
+- **Ride timer** (`/ride`): big countdown through warm-up, intervals and cool-down,
+  with beeps, vibration and a spoken cue at each change, then an effort tap at the
+  end. Starting it freezes the ride so a mid-ride check-in can’t change it.
+- **Wahoo sync.** Connect a personal Wahoo app once; each ride recorded in the
+  Wahoo app is imported with its heart-rate stream (FIT file), matched to the
+  planned ride and lined up with the ride timer. It's analysed for time in zone,
+  drift and interval hits, and progresses automatically.
+- **Adjust understands how you feel:** "kid was up all night" applies Tired to
+  today's session (Claude maps the text; the engine sets the numbers).
+- Setup: calendar, busy calendars, training windows, reminder phone and times,
+  Wahoo connection. New add-on options: `wahoo_client_id`, `wahoo_client_secret`.
+
 ## 1.2.0 — 2026-11-28
 
 - **Cardio is part of the plan.** Bike rides (default 2/week) go on their own days

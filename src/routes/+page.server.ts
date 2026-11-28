@@ -5,6 +5,7 @@ import { generatePlan, advanceWeek, reflowWeek, ensureCurrentWeek, currentWeekSt
 import { applyTweak } from '$lib/server/plan/applyTweak';
 import { applyCheckin, describeMoves, CHECKIN_LEVELS, type CheckinLevel } from '$lib/server/plan/checkin';
 import { rideView, logRide, getCardioState, zonesFor } from '$lib/server/cardio/rides';
+import { syncIfStale } from '$lib/server/jobs';
 import { adjustLiftSession, addDays, localIso, type Phase } from '$lib/engine';
 import type { PageServerLoad, Actions } from './$types';
 
@@ -12,6 +13,11 @@ export const load: PageServerLoad = async () => {
 	const [profile] = await db.select().from(schema.profile).where(eq(schema.profile.id, 1));
 	if (!profile) throw redirect(303, '/setup');
 
+	try {
+		await syncIfStale(); // pick up calendar changes (capped at a few seconds)
+	} catch (e) {
+		console.error('[today] calendar sync failed', e);
+	}
 	try {
 		await ensureCurrentWeek(db);
 	} catch (e) {
@@ -133,7 +139,12 @@ export const load: PageServerLoad = async () => {
 		fixedGameDays,
 		zones,
 		cardioState,
-		hrmaxSuggestion: sugg ? Number(sugg.value) : null
+		hrmaxSuggestion: sugg ? Number(sugg.value) : null,
+		calendar: {
+			configured: Boolean(profile.gamesCalendar),
+			lastSync: profile.lastCalendarSync,
+			error: profile.lastCalendarError
+		}
 	};
 };
 

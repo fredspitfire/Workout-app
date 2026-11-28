@@ -13,6 +13,8 @@ export HOST=0.0.0.0
 export PORT=3000
 export DATABASE_URL="file:$DATA_DIR/coach.db"
 export BACKUP_DIR="$DATA_DIR/backups"
+# Wahoo tokens: the add-on's private /data (not Samba-shared, not in DB backups).
+export WAHOO_TOKEN_FILE=/data/wahoo-tokens.json
 
 # Pull user-set options (all optional). Only export when non-empty so the app's
 # own defaults apply otherwise.
@@ -21,10 +23,14 @@ if [ -f "$CONFIG" ]; then
 	key="$(jq -r '.anthropic_api_key // empty' "$CONFIG")"
 	retention="$(jq -r '.backup_retention // empty' "$CONFIG")"
 	hour="$(jq -r '.backup_hour // empty' "$CONFIG")"
+	wahoo_id="$(jq -r '.wahoo_client_id // empty' "$CONFIG")"
+	wahoo_secret="$(jq -r '.wahoo_client_secret // empty' "$CONFIG")"
 	[ -n "$origin" ] && export ORIGIN="$origin"
 	[ -n "$key" ] && export ANTHROPIC_API_KEY="$key"
 	[ -n "$retention" ] && export BACKUP_RETENTION="$retention"
 	[ -n "$hour" ] && export BACKUP_HOUR="$hour"
+	[ -n "$wahoo_id" ] && export WAHOO_CLIENT_ID="$wahoo_id"
+	[ -n "$wahoo_secret" ] && export WAHOO_CLIENT_SECRET="$wahoo_secret"
 fi
 
 if [ ! -f "$DATA_DIR/coach.db" ]; then

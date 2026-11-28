@@ -16,7 +16,7 @@
 		intervals: 'Intervals',
 		shift: 'Shift intervals',
 		lthr_test: 'Zone test',
-		other: 'Bike ride'
+		other: 'Workout'
 	};
 	const rideDetail = (r: (typeof data.days)[number]['rides'][number]) =>
 		[
