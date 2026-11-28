@@ -27,8 +27,13 @@ export function wahooConfigured(): boolean {
 
 const tokenFile = () => env.WAHOO_TOKEN_FILE || './data/wahoo-tokens.json';
 
+/**
+ * Must match the redirect URI registered on the Wahoo app exactly. Defaults to
+ * this app's own callback; WAHOO_REDIRECT_URI overrides it (e.g. when Wahoo only
+ * accepts https — then the code is pasted into setup by hand).
+ */
 export function redirectUri(): string {
-	return `${(env.ORIGIN || 'http://localhost:5173').replace(/\/+$/, '')}/wahoo/callback`;
+	return env.WAHOO_REDIRECT_URI || `${(env.ORIGIN || 'http://localhost:5173').replace(/\/+$/, '')}/wahoo/callback`;
 }
 
 export function authorizeUrl(state: string): string {

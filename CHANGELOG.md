@@ -3,6 +3,13 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.3.1 — 2026-11-28
+
+- Fix: add-on updates kept running old code (Docker reused its cached clone).
+  The build now keys on the add-on version, so each update rebuilds from `main`.
+- New add-on option `wahoo_redirect_uri` for when Wahoo requires an https
+  redirect (then paste the code into setup).
+
 ## 1.3.0 — 2026-11-28
 
 - **Calendar sync (Home Assistant).** Games are read from your calendar (titles

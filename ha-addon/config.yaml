@@ -1,5 +1,5 @@
 name: Training Coach
-version: "1.3.0"
+version: "1.3.1"
 slug: coach
 description: Personal adaptive training coach — self-hosted PWA
 url: https://github.com/fredspitfire/Workout-app
@@ -27,6 +27,7 @@ options:
   backup_hour: 3
   wahoo_client_id: ""
   wahoo_client_secret: ""
+  wahoo_redirect_uri: ""
 schema:
   origin: str?
   anthropic_api_key: password?
@@ -34,3 +35,4 @@ schema:
   backup_hour: int(0,23)?
   wahoo_client_id: str?
   wahoo_client_secret: password?
+  wahoo_redirect_uri: str?

@@ -9,7 +9,11 @@ WORKDIR /src
 # Pin to a branch or tag; rebuild the add-on to pull newer code.
 ARG REPO=https://github.com/fredspitfire/Workout-app
 ARG REF=main
-RUN git clone --depth 1 --branch "$REF" "$REPO" . \
+# Supervisor passes the add-on version as BUILD_VERSION. Using it in this RUN line
+# makes every version bump invalidate Docker's layer cache — without it, the cached
+# clone is reused and an "update" keeps running the old code.
+ARG BUILD_VERSION=dev
+RUN echo "building Training Coach ${BUILD_VERSION}" && git clone --depth 1 --branch "$REF" "$REPO" . \
 	&& npm ci \
 	&& npm run build \
 	&& npm prune --omit=dev

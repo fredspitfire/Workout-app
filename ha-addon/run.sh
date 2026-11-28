@@ -25,12 +25,14 @@ if [ -f "$CONFIG" ]; then
 	hour="$(jq -r '.backup_hour // empty' "$CONFIG")"
 	wahoo_id="$(jq -r '.wahoo_client_id // empty' "$CONFIG")"
 	wahoo_secret="$(jq -r '.wahoo_client_secret // empty' "$CONFIG")"
+	wahoo_redirect="$(jq -r '.wahoo_redirect_uri // empty' "$CONFIG")"
 	[ -n "$origin" ] && export ORIGIN="$origin"
 	[ -n "$key" ] && export ANTHROPIC_API_KEY="$key"
 	[ -n "$retention" ] && export BACKUP_RETENTION="$retention"
 	[ -n "$hour" ] && export BACKUP_HOUR="$hour"
 	[ -n "$wahoo_id" ] && export WAHOO_CLIENT_ID="$wahoo_id"
 	[ -n "$wahoo_secret" ] && export WAHOO_CLIENT_SECRET="$wahoo_secret"
+	[ -n "$wahoo_redirect" ] && export WAHOO_REDIRECT_URI="$wahoo_redirect"
 fi
 
 if [ ! -f "$DATA_DIR/coach.db" ]; then
