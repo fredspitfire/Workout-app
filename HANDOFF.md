@@ -206,8 +206,8 @@ serving real data on the LAN, nightly backups landing on `/share/coach/backups`.
 
 ## Roadmap
 
-Next up: housekeeping (9a: local add-on build so the repo can stay private, Sonnet 5.5),
-then calendar sync + daily check-in (9.1–9.2), cardio (9.3–9.6), Wahoo ride sync (9.7),
+Next up: housekeeping (9a: Sonnet 5.5, versioning), then calendar sync + pre-session
+notification with one-tap check-in (9.1–9.2), cardio (9.3–9.6), Wahoo ride sync (9.7),
 then engine fidelity (Phase 10). Full detail, including the research basis, in
 [PLAN.md](PLAN.md).
 

@@ -123,7 +123,7 @@ sets → finish (one transaction) → `advanceWeek` (advance the phase or extend
 ## 5. Roadmap
 
 **Build order:**
-1. 9a housekeeping (local add-on build, model upgrade).
+1. 9a housekeeping (model upgrade, versioning).
 2. 9.1 calendar sync + 9.2 check-in. These change every week's plan, so they go first.
 3. 9.3–9.6 cardio, with manual logging.
 4. 9.7 Wahoo sync.
@@ -138,15 +138,6 @@ Phases 11 and 12 are optional, and the backlog is anytime.
 - [ ] Versioning convention: add a `/health` endpoint that returns the version, plus a
       `CHANGELOG.md`, and bump `ha-addon/config.yaml` (now `1.0.0`) on every push
       (patch for fixes, minor for features).
-- [ ] **Build the add-on from local source, not from GitHub.** The repo is going
-      private, so the Supervisor can't read it as an add-on store, and the Dockerfile's
-      `git clone` would fail.
-      - Switch to a **local add-on** in `\\homeassistant\addons\coach\`: the app
-        source plus `ha-addon/` files, with the Dockerfile `COPY`-ing the source
-        instead of cloning. This matches the owner's other add-ons.
-      - Reinstall it as a local add-on and re-enter its options (origin, API key).
-        Data on `/share/coach` survives the switch.
-      - Then remove the store add-on and the custom repository, and update §6.
 - [ ] **Move to `claude-sonnet-5-5`** (owner's choice; $2/$10 per MTok vs $3/$15 for
       4.6).
       - Put the model ID in one shared constant (it's duplicated in two files today).
@@ -206,31 +197,65 @@ number, the number is a **tunable default** in config.
 - **Data:** `dated_events` gains `source` (manual/calendar) and `external_uid` (the
   calendar uid, for dedupe). A new `busy_blocks` cache holds synced busy events.
 
-#### 9.2 Life-load tuning (tired from work or kids)
+#### 9.2 Pre-session notification + one-tap check-in (tired from work or kids)
 
-- **One-tap check-in** on Today before a session: **Good / Tired / Wrecked**. Optional
-  extras: **Short on time** (30 / 45 min) and **Sore legs**.
-- **Deterministic mapping** (tunable):
-  - **Good** → as planned.
-  - **Tired** → lifting holds last week's top weight (no progression attempt) and drops
-    the last set of each accessory. Cardio turns intervals into Z2 and cuts Z2 by 25%.
-    It still counts as a completed session, so the phase isn't extended.
-  - **Wrecked** → he chooses:
-    - a **minimum session**: anchors only, 2 working sets at last week's weight, or
-      20 min Z1;
-    - or **move it**: the engine reflows it to the next allowed slot this week. With
-      no slot left it counts as missed, and the existing phase-extension logic applies.
-  - **Short on time** → the engine builds the time-budget version, dropping accessories
-    first and keeping anchors.
-  - **Sore legs** → lower and intervals swap toward upper or Z2 where the rules allow.
-- **Adjust box:** free text like "kid was up all night, work is crazy this week" goes
-  to Claude, which maps it to the same structured choices (check-in level, days to
-  avoid, time cap). The choice is validated, then the engine applies it. Claude never
-  edits numbers.
-- **Trend:** check-ins are logged. Two or more Tired/Wrecked days in a week feed the
-  Phase 10 gate (bridge week or early deload).
-- **Data:** a `checkins` table: date, level, time cap, sore legs, note, source
-  (tap/ai).
+**The notification** goes to the owner's phone through the HA Companion app. The
+notify target is set in /setup.
+
+- **When:** on a planned session day, **30 min before the training window**. That's
+  about 17:30 on weekdays and 12:30 on weekends (tunable). No notification on rest
+  days or busy evenings, which already have no session.
+- **What it says** (one line):
+  - "Tonight: Lower lift, ~50 min", or
+  - "Tonight: Zone 2 bike, 35 min, HR 130–143".
+- **Three buttons** (the Android maximum):
+  - **Tired**
+  - **Short on time**: uses the default time cap, 30 min, tunable.
+  - **Can't today**: sick, or something came up.
+- **Doing nothing means go as planned.**
+- **Tapping the notification** opens the app's Today screen.
+- **Plumbing:**
+  - The add-on sends the notification through the Supervisor API:
+    `POST /core/api/services/notify/<target>` with `actions`, a `clickAction` set to
+    the app URL, and a `tag` so later updates replace it.
+  - The add-on listens on HA's websocket (`ws://supervisor/core/websocket`) for
+    `mobile_app_notification_action` events, so there's **no HA automation to
+    maintain**.
+  - After a tap it **replaces the notification** with what changed, e.g. "Tired: no
+    weight increase today, last accessory sets dropped, ~40 min".
+
+**The same choices sit on Today** as an in-app check-in, plus one extra: **Sore legs**.
+
+**Deterministic mapping** (tunable):
+
+- **As planned** (default) → no change.
+- **Tired:**
+  - Lifting holds last week's top weight (no progression attempt) and drops the last
+    set of each accessory.
+  - Cardio turns intervals into Z2 and cuts Z2 by 25%.
+  - It still counts as a completed session, so the phase isn't extended.
+- **Short on time** → the engine builds the time-capped version, dropping accessories
+  first and keeping anchors. For a ride, it shortens Z2 or the interval rounds.
+- **Can't today** → the engine reflows the session to the next legal slot this week,
+  and the notification says where it went. With no slot left it counts as missed, and
+  the existing phase-extension logic applies. If he taps it for sickness on 2+ days, the
+  next session defaults to Tired unless he changes it.
+- **Sore legs** (in-app) → a lower lift or intervals swap toward upper or Z2 where the
+  rules allow.
+
+**Adjust box:**
+- Free text like "kid was up all night, work is crazy this week" goes to Claude.
+- Claude maps it to the same structured choices: check-in level, days to avoid, time
+  cap.
+- The choice is validated, then the engine applies it. Claude never edits numbers.
+
+**Trend:** check-ins are logged. Two or more Tired / Can't-today days in a week feed the
+Phase 10 gate (bridge week or early deload).
+
+**Data:**
+- a `checkins` table: date, level, time cap, sore legs, note, source
+  (`notification`/`tap`/`ai`);
+- `profile` gains the notify target, the reminder lead time, and the default time cap.
 
 #### 9.3 Default week + scheduling rules
 
@@ -372,6 +397,36 @@ These feed progression now and the Phase 10 fatigue gate.
   - **Strava:** its Nov 2024 terms bar using API data in AI models, and this app sends
     training data to Claude.
   - **Health Connect:** native-only.
+- **What a ride looks like for the owner:**
+  1. The notification arrives (9.2). Ignore it to go as planned.
+  2. Put on the TICKR strap and open Today, which shows the ride card: duration,
+     HR band, and the intervals if any.
+  3. Tap **"Start ride in Wahoo"**. That opens the Wahoo app through an Android
+     `intent:` link (its package name gets confirmed on the Pixel), and he taps Start
+     there.
+     - The app **can open Wahoo but can't start its recording**: Wahoo offers no way
+       for another app to do that.
+  4. **Zone 2:** keep HR in the band shown. The Wahoo app shows live HR. Set its HR
+     zones once to the app's numbers, so the zone colors match; the app shows what to
+     enter and flags when the zones change.
+  5. **Intervals / LTHR test:** go back to the app's **ride timer**:
+     - big countdown phases (warm-up → work → recover → … → cool-down), with the target
+       for each;
+     - beeps, vibration and a spoken cue ("Work: 4 minutes") at every change, so he
+       doesn't watch the screen;
+     - the screen stays awake (Screen Wake Lock needs HTTPS, so on http use a
+       looping-video keep-awake fallback, or a longer screen timeout);
+     - Wahoo keeps recording in the background;
+     - the timer logs each phase's start time, so the engine can line the HR stream up
+       with the reps later.
+  6. Stop and save in Wahoo, then **tap the RPE (1–10)** on the app's end screen. That's
+     the one number Wahoo doesn't know.
+  7. Within about 30 min (or on **Sync**) the ride appears in history with zones and
+     drift, and progression updates.
+- **One-time setup (the owner):**
+  - age in /setup (resting HR optional);
+  - the Wahoo developer sign-up and one authorization (above);
+  - entering the HR zones in the Wahoo app.
 - **Live HR inside this app → backlog.** It needs HTTPS (Web Bluetooth) or a native
   app, and the Wahoo app already shows live HR. During a ride this app shows the plan
   and the interval timer, which needs no HR.
@@ -462,6 +517,10 @@ inside this app becomes a must-have.
 - Off-box backup copy (HA backup add-on or a synced folder). Today backups share a
   disk with the DB.
 - Plan more than one week ahead (today only the current week's planned sessions exist).
+- **Push the planned ride into Wahoo**, so the Wahoo app guides the intervals itself.
+  The Cloud API has plan scopes, but the Plans entitlement needs Wahoo's approval
+  (partnerships), and it's unclear whether the phone app plays a structured plan with
+  only an HR strap. Ask Wahoo before building it.
 - Cheaper model (Haiku 5.5) for exercise selection if cost ever matters (usage is tiny).
 - **Live HR inside this app**: a live zone display during rides, via Web Bluetooth
   (needs Phase 11 HTTPS + Screen Wake Lock) or Phase 12. Research notes are in §9.
@@ -472,10 +531,10 @@ inside this app becomes a must-have.
 
 1. Develop locally: `npm run dev -- --host`. Run `npm test` and `npm run check`.
 2. Bump the version (config.yaml + `/health` + CHANGELOG once 9a lands), commit, push to
-   `main` (private repo). CI runs.
-3. Copy the changed files to `\\homeassistant\addons\coach\`, then rebuild and
-   restart the local add-on. Until 9a lands, the add-on still clones from GitHub. Check
-   that `http://homeassistant.local:3000` loads and one Adjust works.
+   `main`. CI runs.
+3. On HA, rebuild the add-on, since its Dockerfile clones and builds `main` from the
+   public repo, then restart it. Check that `http://homeassistant.local:3000` loads and
+   one Adjust works.
 4. Before risky schema changes, run `npm run db:backup` (or check that last night's
    snapshot is in `/share/coach/backups`). Schema changes go through `npm run db:push`.
 
@@ -515,7 +574,7 @@ inside this app becomes a must-have.
 | 2026-11-27 | Life-load tuning: a Good/Tired/Wrecked check-in plus a free-text Adjust, mapped to deterministic changes. |
 | 2026-11-27 | Ride data from the **Wahoo Cloud API** (rides recorded in the Wahoo app). No HTTPS and no native app needed. Live HR in-app goes to the backlog. Strava rejected (its terms bar AI use). |
 | 2026-11-27 | AI model → `claude-sonnet-5-5`. |
-| 2026-11-27 | Repo goes private, so the add-on builds from local source (9a). |
+| 2026-11-27 | Repo stays **public** (the add-on builds from it). Personal details (age, calendars, family, schedule specifics) stay out of the repo, in /setup and the DB. |
 
 ---
 
