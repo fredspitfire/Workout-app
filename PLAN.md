@@ -121,6 +121,10 @@ sets → finish (one transaction) → `advanceWeek` (advance the phase or extend
 
 ## 5. Roadmap
 
+**Build order:** 9a housekeeping → 9 cardio (engine, scheduling, 9.1 manual logging)
+→ 11 HTTPS via Tailscale → 9.2 live HR → 10 engine fidelity. Phase 12 is
+conditional, and the backlog is anytime.
+
 ### Phase 9a: Housekeeping (small, do first)
 
 - [ ] **Revoke the old `ANTHROPIC_API_KEY`** in the Anthropic console, then confirm the
@@ -134,63 +138,181 @@ sets → finish (one transaction) → `advanceWeek` (advance the phase or extend
 ### Phase 9: Cardio
 
 **Goal:** the coach programs and tracks cardio alongside lifting, in the same
-mesocycle, scheduled around hockey, with numbers owned by the engine.
+mesocycle and scheduled around hockey, with every number owned by the engine. The
+design is based on verified research (see §9). Where the evidence supports an approach
+but not an exact number, the number is a **tunable default** in config, not a constant.
 
-**Design:**
+**Inputs from Fred (2026-11-27):** stationary bike only. The goal is a mix (hockey
+conditioning, body composition, health). He has a Wahoo TICKR chest strap and wants
+cardio on its own days. Still to collect in /setup: **age**, and resting HR if known.
+Lift days stay at **2/week**, since the evidence doesn't favor a 3rd day when volume is
+matched (§9).
 
-- **Session kinds**
-  - *Zone 2 steady*: aerobic base on the bike, rower, treadmill or outdoors.
-  - *Hockey intervals*: repeated-sprint work that mimics shifts (for example 30–45 s
-    on, about 1:3 rest).
-  - *Recovery flush*: short and easy, allowed the day after hockey.
-- **Intensity**: HR zones computed by the engine from max HR, or from heart-rate
-  reserve when resting HR is known, with an RPE target as the fallback when no HR
-  monitor is used.
-- **Engine (`src/lib/engine/cardio.ts`, pure + tested)**
-  - `hrZones(maxHr, restHr?)`
-  - `prescribeCardio(kind, phase, state, goal)`
-  - `progressCardio(state, logged)`
-  - Progression follows the lifting phase:
-    - **On-Ramp**: baseline volume.
-    - **Accumulation**: Zone 2 minutes climb and intervals add rounds.
-    - **Intensification**: intervals get harder or rest shrinks, while Zone 2 holds.
-    - **Deload**: about half the volume.
-  - Progress only when the session was completed in the target zone at or below the
-    expected RPE; otherwise hold (the same gate idea as lifting).
-- **Scheduling (extend `schedule.ts`)**
-  - Hockey counts as a hard conditioning session.
-  - Hard intervals never go the day before hockey or a game, and never on the same day
-    as a leg day.
-  - Zone 2 and flushes can go almost anywhere.
-  - The weekly hard-session cap includes hockey, so he arrives at games fresh.
-- **AI role**: choose the modality for a slot (equipment, weather, preference), swap on
-  request, explain. It never sets durations, zones or rounds.
-- **Data model (new tables, not overloading `logged_sets`)**
-  - `planned_cardio`: date/session, kind, modality, target minutes, target zone or RPE,
-    and an interval spec (work s, rest s, rounds).
-  - `logged_cardio`: date, modality, duration, average/max HR, distance (optional),
-    RPE, notes, and `source` (manual for now, Health Connect later).
-  - `cardio_state`: per-kind progression state.
-  - `profile` gains max HR, resting HR, cardio days/week, cardio goal and cardio
-    equipment.
-- **UI**
-  - Cardio sessions appear on Today.
-  - A cardio logging screen (a timer for intervals, and a quick log for steady work).
-  - Cardio shows in history.
-  - Setup gets the new cardio fields.
+#### Default week (lift days unchanged)
 
-**Decide before building:**
+| Day | Session | Why there |
+|---|---|---|
+| Mon | **Bike Zone 2** | Easy aerobic work the day before hockey is neutral |
+| Tue | Hockey | Hard day |
+| Wed | Off (optional 20–30 min Z1 flush) | Between two games, so keep it easy |
+| Thu | Hockey | Hard day |
+| Fri | Lower lift | (existing) |
+| Sat | **Bike quality session**: intervals in loading weeks, long Z2 otherwise | ≥24 h after legs; not before legs or a game; next day is upper |
+| Sun | Upper lift | (existing) |
 
-1. Cardio equipment at home (bike? rower? treadmill?) and whether he runs outdoors.
-2. The goal: general base, hockey conditioning, body composition, or a mix.
-3. Does he train with an HR monitor or watch? This decides zones vs RPE, and it's the
-   input for Phase 11.
-4. Sessions per week, and whether cardio can attach to lift days as a finisher or must
-   be a separate session.
+That gives 2 hockey + 2 lifts + 2 bike sessions, all cardio on its own day, about
+70–135 min/week of bike work. Fallback if Friday legs feel flat after Thursday hockey:
+**Fri upper · Sat lower · Sun bike quality**, which satisfies every rule below.
 
-**Done when:** cardio appears in the generated week, respects the hockey rules, can be
-logged, progresses deterministically across a block (with tests), and deloads with the
-block.
+#### Scheduling rules
+
+These are constraints in `schedule.ts`, so dated games reflow the week automatically.
+
+1. Hockey and games are fixed hard days.
+2. Cardio never shares a day with lifting. Robineau 2016: 24 h between sessions was
+   best for aerobic gains, and Schumann 2022 found no interference at ≥3 h.
+3. **Intervals**:
+   - never the day before a game;
+   - never within 24 h before a lower-body lift;
+   - at most 1/week, in On-Ramp → Intensification weeks plus the deload's short
+     version.
+4. **Zone 2 / flush**: any non-lift day, including the day before a game.
+5. **Lower lift**: ≥48 h before the next game where possible. That's a tunable default
+   (coaching practice, not research), and the existing rules still apply.
+6. **Hard-day cap 3/week** (hockey + intervals, tunable). An extra dated game drops the
+   interval session first: it becomes Zone 2 or off. **Cardio is cut before lifting.**
+   No two consecutive hard-cardio days.
+
+#### Heart-rate zones
+
+The app uses one model throughout: **Friel's cycling zones, as % of LTHR**.
+
+- Z1 <81%
+- **Z2 81–89%**
+- Z3 90–93%
+- Z4 94–99%
+- Z5a 100–102%
+- Z5b 103–106%
+- Z5c >106%
+
+How the zones get set:
+
+- **Before a field test:**
+  - HRmax estimate = Tanaka (208 − 0.7 × age) − 4 bpm. Cycling HRmax runs about
+    2–6 bpm below running HRmax.
+  - Provisional LTHR = 0.90 × HRmax estimate (an approximation, tunable).
+  - Flag these zones as estimated in the UI. Formula error is about ±10–12 bpm, so the
+    talk test is the cross-check for Zone 2.
+- **Field test:** a 30-minute solo all-out, evenly paced effort; LTHR = average HR of
+  the last 20 min. It's scheduled automatically as **block 1's Intensification Saturday**
+  (after about 3 weeks of riding), replacing that week's intervals. Then it repeats
+  about every 2nd block (~8 weeks).
+- **HRmax observed:** if a sustained reading (≥5 s, plausibility-checked against strap
+  spikes) exceeds the stored HRmax, offer to update it. Never rewrite zones silently.
+
+#### Sessions & progression
+
+All steps are tunable defaults. The engine changes **one variable at a time, at most
+one step per week**, and only when the step was earned.
+
+- **Zone 2 (Mon, plus Sat in non-interval weeks):**
+  - Starts at 30 min Mon / 40 min Sat.
+  - **+5 min per loading week**, capped at 60 min Mon / 75 min Sat.
+  - Earned when the session was completed in zone at RPE ≤4 with HR drift <5% (drift
+    is a practitioner heuristic, so the threshold is tunable), on 2 consecutive
+    sessions. Otherwise it holds.
+- **4×4 intervals (Sat):**
+  - Work at ≥100% LTHR (Z5a+, RPE 8–9), judged over the last 2 min of each rep because
+    HR lags. Recovery is easy spinning in Z1.
+  - Ladder: **3×3 → 3×4 → 4×4 → 5×4**, then recovery 3 → 2 min.
+  - Earned when every rep reached zone. Helgerud 2007 found 4×4 the strongest format
+    for VO2max (+7.2% in 8 weeks).
+- **Shift intervals (Intensification variant, synthesis):**
+  - 8–12 × 40 s hard / 60–80 s easy, approximating rec-hockey shifts (about 1:1–1:2
+    work:rest).
+  - Ladder: add reps, then cut rest.
+
+#### Per mesocycle phase
+
+| Phase | Mon | Sat |
+|---|---|---|
+| On-Ramp | Z2 baseline | Long Z2 (no intervals) |
+| Accumulation | Z2 +5 min | 4×4, volume step (add a rep or lengthen) |
+| Intensification | Z2 held | Intensity step (shorter recovery) or shift intervals; block 1 = LTHR test |
+| Deload | Z2 at ~50–60% of duration | Short intervals (2×4) at full intensity |
+
+The deload cuts volume but **keeps intensity and frequency**. Fitness holds when volume
+drops 33–66% *only if intensity is kept* (Bosquet 2007, Hickson/Neufer). After a deload,
+resume at the level reached.
+
+#### Tracking & signals
+
+These feed progression now and the Phase 10 fatigue gate.
+
+- **Per session:** duration, average/max HR, time in each zone, RPE.
+- **Zone 2:** HR drift, comparing the 2nd half with the 1st half.
+- **Intervals:** 1-min HR recovery after the last rep. It's a weak marker (r ≈ 0.6), so
+  use the trend only and never gate on it alone.
+- **Check ride (fitness marker):** in every On-Ramp week, the first 6 min of Monday's
+  Zone 2 at a fixed gear and cadence (~90 rpm), recording the end HR. A falling HR
+  means improving fitness. This is adapted from Lamberts 2011, which used power; we
+  have HR only.
+- **Optional resting HR:** a fatigue flag when it sits ≥5 bpm over the 7-day baseline.
+
+#### Data capture (staged)
+
+- **9.1 Manual log (works now on the LAN):** duration, average/max HR read off the
+  Wahoo app, RPE, and a 2nd-half average HR for drift.
+- **9.2 Live HR in the PWA (the main goal):**
+  - **Web Bluetooth** reads the TICKR's standard Heart Rate Service directly in
+    Chrome/PWA on the Pixel. **Screen Wake Lock** keeps it alive, re-requested on
+    `visibilitychange`.
+  - The app records the HR stream itself and computes zones, drift and HRR. The live
+    screen shows the current zone, the interval timer, and the target.
+  - **Requires HTTPS** (Web Bluetooth only works in a secure context; plain http on the
+    LAN won't do), so Phase 11 moves ahead of 9.2.
+  - One device-picker tap per ride (silent reconnect is disabled by default on Chrome
+    Android).
+  - Test on the Pixel first:
+    - behavior on screen lock (add reconnect logic);
+    - whether the TICKR sends RR intervals, which would enable HRV;
+    - a TICKR connected to both the Wahoo app and the browser (current TICKRs support
+      up to 3 BLE connections).
+- **9.3 Optional backup import, Wahoo Cloud API:** a personal sandbox app. Each workout
+  yields a FIT file. This covers rides recorded in the Wahoo app with this app closed.
+- **Rejected:**
+  - **Strava:** its Nov 2024 API terms bar using API data in AI models, and this app
+    sends training data to Claude.
+  - **Health Connect:** native-only, and Wahoo's support for it is unofficial.
+
+#### Engine & data model
+
+- **`src/lib/engine/cardio.ts`** (pure, tested):
+  - `zonesFromLthr`, `estimateHrMax`
+  - `prescribeCardio(kind, phase, state, cfg)`
+  - `progressCardio(state, logged, cfg)`
+  - `hrDrift(stream)`, `hrr1(stream)`, `timeInZones(stream, zones)`
+- **Tables:**
+  - `planned_cardio`: date, kind (`z2`/`intervals`/`shift`/`flush`/`lthr_test`/`check`),
+    target minutes, target zone, interval spec (work s, rest s, reps).
+  - `logged_cardio`: duration, average/max HR, drift, HRR1, time-in-zone, RPE, notes,
+    and `source` (`manual`/`ble`/`wahoo`).
+  - `cardio_hr_samples`: session, t, bpm, RR (optional).
+  - `cardio_state`: ladder position per kind.
+  - `profile` gains `age`, `resting_hr`, `hrmax_observed`, `lthr`, `lthr_tested_at`.
+- **Config:** every threshold above in one `CARDIO_DEFAULTS`, overridable.
+- **AI role:** explain the session ("why intervals today, why easy Monday") and handle
+  natural-language tweaks such as "skip intervals this week" or "make Saturday
+  shorter". The AI never sets minutes, zones or reps; the engine recomputes them.
+
+**Done when:**
+- cardio appears in the generated week and obeys all the rules above, including
+  dated-game reflow;
+- zones come from the estimate, then from the LTHR test;
+- 9.1 logging works;
+- progression and deload behave deterministically across a full block (tests cover
+  every ladder step and every rule);
+- 9.2 live HR works on the Pixel over HTTPS.
 
 ### Phase 10: Engine fidelity (close the gap with JEFIT Adaptive)
 
@@ -202,32 +324,44 @@ block.
 - [ ] **Validation harness**: compare engine output against Fred's post-June-2026
       JEFIT Adaptive weeks (optionally pulled through the JEFIT connector as a one-time
       export), and record the mismatches.
+- [ ] Feed the gate the **cardio signals** from Phase 9: HR drift trend, HRR1 trend,
+      check-ride HR and the resting-HR flag. Fatigue lowers cardio first, then lifting.
+- [ ] **Weekly volume check**: count sets per muscle per week. With 2 lift days each
+      muscle is trained about once a week. Frequency doesn't matter once volume is
+      matched, so the sessions have to carry enough sets. Flag anything below the
+      target, set at about 12–20 sets/muscle/week for trained men (Baz-Valle 2022;
+      tunable).
 - [ ] Hockey in-season fatigue: a game-heavy week lowers lifting volume automatically.
 - [ ] Backfill muscle and equipment for JEFIT-imported exercises (currently `unknown`),
       so accessories link to history and rotate correctly.
 
-### Phase 11: Phone access, remote (deferred by Fred)
+### Phase 11: HTTPS + remote phone access (now required for cardio 9.2)
 
-- [ ] HTTPS at a stable root URL: **Tailscale** (private, simplest, recommended) or
-      Cloudflare Tunnel + Access (public URL + login). Ingress stays off.
+This was deferred, but it's now a prerequisite. Web Bluetooth (live HR) and Screen
+Wake Lock only work over HTTPS, and they don't work on plain http on the LAN.
+
+- [ ] HTTPS at a stable root URL. **Tailscale** is recommended: it's private, it issues
+      a real `*.ts.net` certificate, and it works at home and away. Cloudflare Tunnel +
+      Access is the alternative (a public URL + login). Ingress stays off.
+- [ ] Update the add-on's `origin` option to the new HTTPS URL, or form POSTs will 403.
 - [ ] Install the PWA from the HTTPS URL on the Pixel so it works away from home.
 - [ ] Optional offline logging (service-worker queue). It's nice to have; he has signal
       at home.
 
 ### Phase 12 (conditional): Native Android shell
 
-Do this **only if live sensor cardio becomes a must-have**: GPS-tracked runs or rides,
-automatic HR from a wearable, background tracking, Health Connect import.
+This is now **unlikely to be needed**. The research showed that live HR from the
+TICKR works in the PWA itself (Web Bluetooth, §9). The only remaining reason for a
+native shell is **recording with the screen off or the app in the background**, and only
+if Wake Lock proves unreliable on the Pixel.
 
-- Wrap the existing SvelteKit app with **Capacitor** (an APK that keeps the codebase
-  and adds native plugins). No Kotlin rewrite.
-- It needs Phase 11 first: the phone becomes a client of the server on the mini PC.
-- The first plugin is Health Connect, which feeds `logged_cardio` with `source =
-  healthconnect`.
+- If it's needed: wrap the existing SvelteKit app with **Capacitor** plus a BLE plugin
+  (an APK that keeps the codebase). No Kotlin rewrite. It needs Phase 11.
+- Health Connect is not a reason on its own: Wahoo's support for it is unofficial, and
+  the PWA records the ride directly anyway.
 
-**Decision (2026-11-27):** stay on the PWA. It's already an installable Android app,
-and programming plus manual logging covers most of the value. Revisit after Phase 9
-based on how cardio is tracked in practice.
+**Decision (2026-11-27):** stay on the PWA. Revisit only if 9.2 testing shows that
+screen-on recording isn't workable.
 
 ### Backlog / ideas
 
@@ -278,3 +412,56 @@ based on how cardio is tracked in practice.
 | 2026-11-27 | Add cardio to scope (Phase 9), engine-owned like lifting. |
 | 2026-11-27 | Stay on the PWA. Native (Capacitor) only if live sensor cardio is needed. |
 | 2026-11-27 | The plan lives in the repo (`PLAN.md`), not in `~/.claude/plans/` (scratch). |
+| 2026-11-27 | Cardio design from verified research (§9): bike Z2 Mon + quality session Sat, cardio never on lift days, intervals dropped first when games stack up, Friel LTHR zones, every threshold tunable. |
+| 2026-11-27 | Keep 2 lift days/week; the evidence doesn't favor a 3rd once volume is matched. |
+| 2026-11-27 | HR data via Web Bluetooth in the PWA (needs HTTPS, so Phase 11 moves up). Wahoo Cloud API as backup. Strava rejected (its terms bar AI use). Native shell now unlikely. |
+
+---
+
+## 9. Research basis (verified 2026-11-27)
+
+Three research passes were checked against sources. Strength key: **S** = strong
+(meta-analysis or guideline), **M** = moderate, **P** = practitioner convention or our
+synthesis, encoded as a tunable default.
+
+| Claim used in the design | Strength | Source |
+|---|---|---|
+| Separate-session cardio doesn't blunt max strength (SMD −0.06) or hypertrophy (−0.01). Only explosive strength suffers (−0.28), and only same-session (≤20 min apart); ≥3 h apart showed none. Modality didn't moderate it. | S | Schumann 2022, Sports Med, https://pmc.ncbi.nlm.nih.gov/articles/PMC8891239/ |
+| The trained-lifter lower-body penalty appears with same-session training, not >2 h apart | M | Petré 2021, Sports Med, https://pmc.ncbi.nlm.nih.gov/articles/PMC8053170 |
+| 24 h between strength and aerobic sessions was best for aerobic gains; 0 h was worst for strength | M | Robineau 2016, https://pubmed.ncbi.nlm.nih.gov/25546450/ |
+| If same day, lift first (lower-body strength); evidence mixed | M | Murlasits 2018, https://pubmed.ncbi.nlm.nih.gov/28783467/ ; Eddens 2018, https://pubmed.ncbi.nlm.nih.gov/28917030/ |
+| Frequency doesn't matter once volume is matched, so no need for a 3rd lift day | M | Schoenfeld 2016, https://pubmed.ncbi.nlm.nih.gov/27102172/ and later work |
+| About 12–20 sets/muscle/week for trained men | M | Baz-Valle 2022, https://pmc.ncbi.nlm.nih.gov/articles/PMC8884877 |
+| Strength and size can be maintained on very low doses; older adults need more | M | Spiering 2021, https://pubmed.ncbi.nlm.nih.gov/33629972 ; Bickel 2011, https://pubmed.ncbi.nlm.nih.gov/21131862/ |
+| 150–300 min moderate or 75–150 min vigorous per week, plus strength ≥2 days | S | WHO 2020, https://pmc.ncbi.nlm.nih.gov/articles/PMC7719906/ |
+| Hockey shifts are 30–80 s with 4–5 min recovery; on-ice HR about 85% HRmax, peaks >90% | M | Montgomery 1988, https://pubmed.ncbi.nlm.nih.gov/3281210/ |
+| Rec/old-timer hockey work:rest may be closer to 1:1 | P | snippet of PMC4551551 (unopened) |
+| Aerobic capacity is associated with repeated-shift performance | M | Peterson 2015, JSCR (college players) |
+| 4×4 raised VO2max +7.2% (vs 15/15 +5.5%), both beating steady state. Treadmill study. | M | Helgerud 2007, https://pubmed.ncbi.nlm.nih.gov/17414804/ |
+| HIIT/SIT improve aerobic capacity efficiently | M | Gist 2014, https://pubmed.ncbi.nlm.nih.gov/24129784/ ; Weston 2014 (clinical), https://pubmed.ncbi.nlm.nih.gov/24144531/ |
+| Repeated-sprint training improves RSA in team sports (bike→skate transfer unproven) | M | Taylor 2015, https://link.springer.com/doi/10.1007/s40279-015-0324-9 |
+| Best taper: cut volume 41–60% and keep intensity and frequency | S | Bosquet 2007, https://pubmed.ncbi.nlm.nih.gov/17762369/ |
+| Fitness is lost when *intensity* is cut, kept when only volume or frequency is cut | M | Hickson 1985, https://pubmed.ncbi.nlm.nih.gov/3156841/ ; Neufer 1989, https://pubmed.ncbi.nlm.nih.gov/2692122/ |
+| A submaximal cycling test is reliable (ICC 0.85–1.00), but HRR is the weak marker (r ≈ 0.6) | M | Lamberts 2011, https://www.ncbi.nlm.nih.gov/pubmed/19622525 |
+| Resting HR/HRV and submaximal exercise HR are the most useful monitoring tools | M | Buchheit 2014, https://pubmed.ncbi.nlm.nih.gov/24578692/ |
+| Tanaka HRmax = 208 − 0.7 × age; any formula errs by about ±10–12 bpm | S | Tanaka 2001, https://pubmed.ncbi.nlm.nih.gov/11153730/ |
+| Cycling HRmax is about 2–6 bpm below running | M | PMC10146295, PMC8834943 |
+| Friel LTHR zones and the 30-min test | P | https://www.trainingpeaks.com/learn/articles/joe-friel-s-quick-guide-to-setting-zones |
+| HR drift <5% = aerobically sustainable | P | TrainingPeaks (no peer-reviewed validation found) |
+| "No heavy legs 48 h before a game" | P | coaching practice (NSCA Coach, paywalled); no research found |
+| Games + 1 interval session + Zone 2 for in-season rec players | P | synthesis; no hockey-specific study found |
+| Web Bluetooth needs a secure context and a user gesture, and is supported in Chrome Android | S | https://developer.mozilla.org/en-US/docs/Web/API/Web_Bluetooth_API ; https://developer.chrome.com/docs/capabilities/bluetooth |
+| `getDevices()` (silent reconnect) is disabled by default on Chrome Android | M | https://caniuse.com/mdn-api_bluetooth_getdevices |
+| Screen Wake Lock is Baseline, HTTPS-only, and released when the page is hidden | S | https://developer.mozilla.org/en-US/docs/Web/API/Screen_Wake_Lock_API |
+| Current TICKR supports up to 3 BLE connections | M | Wahoo support 204281384 (via search snippet) |
+| Strava's Nov 2024 terms bar using API data in AI models | M | https://dcrainmaker.com/2024/11/stravas-changes-to-kill-off-apps.html (check against strava.com/legal/api) |
+| Wahoo Cloud API: personal sandbox apps; workout summary includes a FIT file URL | S | https://cloud-api.wahooligan.com/ |
+
+**Not verified, test on the hardware:**
+- what happens to the GATT connection on screen lock;
+- whether the TICKR sends RR intervals over Bluetooth;
+- whether Web Bluetooth works in the installed PWA (it should, the same as Chrome).
+
+**Age matters:** if Fred is 40+, recovery between hard sessions lengthens and the
+maintenance dose rises. Revisit the hard-day cap and the lower-lift buffer once his
+age is in the profile.

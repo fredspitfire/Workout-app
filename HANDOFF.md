@@ -205,8 +205,10 @@ serving real data on the LAN, nightly backups landing on `/share/coach/backups`.
 
 ## Roadmap
 
-Next up: housekeeping (9a), **cardio (Phase 9)**, engine fidelity (Phase 10), remote
-access (Phase 11), optional Capacitor shell (Phase 12). Full detail in [PLAN.md](PLAN.md).
+Next up: housekeeping (9a), then **cardio (Phase 9)**, then HTTPS via Tailscale
+(Phase 11, needed for live heart rate), then live HR from the Wahoo strap (9.2), then
+engine fidelity (Phase 10). Full detail, including the research basis, in
+[PLAN.md](PLAN.md).
 
 ## Known limitations / notes
 
