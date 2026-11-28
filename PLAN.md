@@ -186,7 +186,7 @@ number, the number is a **tunable default** in config.
   game on the same date doesn't double-count (dedupe by date). Spectator events (e.g.
   NHL games on the family calendar) count as *busy*, never as games.
 - **Busy evening:** an event overlapping the training window counts as busy. Windows
-  are weekday 18:00–22:00 and weekend 13:00–18:00 (tunable). No session is planned on a
+  are weekday **20:00–22:00** and weekend 13:00–18:00 (tunable). No session is planned on a
   busy evening; the scheduler moves it to another allowed day.
 - **When it syncs:** on generate and advance, nightly, when Today opens, and from a
   **Sync** button.
@@ -202,9 +202,9 @@ number, the number is a **tunable default** in config.
 **The notification** goes to the owner's phone through the HA Companion app. The
 notify target is set in /setup.
 
-- **When:** on a planned session day, **30 min before the training window**. That's
-  about 17:30 on weekdays and 12:30 on weekends (tunable). No notification on rest
-  days or busy evenings, which already have no session.
+- **When:** on a planned session day, at a set time per day type: **20:00 on weekdays**
+  (he trains right after) and 12:30 on weekends (tunable in /setup). No notification on
+  rest days or busy evenings, which already have no session.
 - **What it says** (one line):
   - "Tonight: Lower lift, ~50 min", or
   - "Tonight: Zone 2 bike, 35 min, HR 130–143".
@@ -255,7 +255,8 @@ Phase 10 gate (bridge week or early deload).
 **Data:**
 - a `checkins` table: date, level, time cap, sore legs, note, source
   (`notification`/`tap`/`ai`);
-- `profile` gains the notify target, the reminder lead time, and the default time cap.
+- `profile` gains the notify target, the notification times (weekday/weekend), and the
+  default time cap.
 
 #### 9.3 Default week + scheduling rules
 
