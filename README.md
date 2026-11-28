@@ -1,42 +1,34 @@
-# sv
+# Training Coach
 
-Everything you need to build a Svelte project, powered by [`sv`](https://github.com/sveltejs/cli).
+A personal, self-hosted strength and conditioning coach. It runs the periodized
+mesocycle that JEFIT Adaptive uses (On-Ramp → Accumulation → Intensification →
+Deload), plans the week around a real hockey schedule, extends a phase instead of
+skipping it when workouts are missed, and programs cardio alongside lifting.
 
-## Creating a project
+- **A deterministic engine owns every number** (weights, reps, sets, rest,
+  progression, cardio minutes and heart-rate zones). It's pure TypeScript with tests.
+- **Claude only does fuzzy work**: choosing exercises, interpreting free-text
+  adjustments. It never computes a load.
+- **Stack:** SvelteKit + SQLite (libsql/Drizzle) + the Anthropic SDK, shipped as a
+  Home Assistant add-on (`ha-addon/`), used on a phone as a PWA.
 
-If you're seeing this, you've probably already done this step. Congrats!
+## Docs
 
-```sh
-# create a new project
-npx sv create my-app
+- [PLAN.md](PLAN.md): the plan of record. Principles, roadmap, research basis,
+  and the decision log.
+- [HANDOFF.md](HANDOFF.md): how to run it, deploy notes, gotchas.
+- [CHANGELOG.md](CHANGELOG.md): what changed in each version.
+- [ha-addon/DOCS.md](ha-addon/DOCS.md): installing and configuring the add-on.
+
+## Develop
+
+```bash
+npm install
+cp .env.example .env    # then set DATABASE_URL / ANTHROPIC_API_KEY
+npm run dev -- --host
+npm test                # engine + migration tests
+npm run check           # types
 ```
 
-To recreate this project with the same configuration:
-
-```sh
-# recreate this project
-npx sv@0.16.1 create --template minimal --types ts --install npm .
-```
-
-## Developing
-
-Once you've created a project and installed dependencies with `npm install` (or `pnpm install` or `yarn`), start a development server:
-
-```sh
-npm run dev
-
-# or start the server and open the app in a new browser tab
-npm run dev -- --open
-```
-
-## Building
-
-To create a production version of your app:
-
-```sh
-npm run build
-```
-
-You can preview the production build with `npm run preview`.
-
-> To deploy your app, you may need to install an [adapter](https://svelte.dev/docs/kit/adapters) for your target environment.
+The database schema is applied automatically at startup
+(`src/lib/server/db/migrate.ts`).

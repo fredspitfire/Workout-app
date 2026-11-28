@@ -1,21 +1,52 @@
 /**
- * Server bootstrap. Runs once when the SvelteKit server module loads (not during
- * build/prerender). We use it to start the nightly SQLite backup timer — the local
- * db file is the owner's entire training history, so it must be protected.
+ * Server bootstrap.
+ *
+ * `init` runs once before the first request: it brings the database schema up to
+ * date (taking a backup first whenever there's something to change), then starts
+ * the background jobs (nightly backups, and the planner jobs added in Phase 9).
  */
 import { building } from '$app/environment';
 import { env } from '$env/dynamic/private';
-import { startBackupScheduler } from '$lib/server/backup';
-import type { HandleServerError } from '@sveltejs/kit';
+import { createClient } from '@libsql/client';
+import { startBackupScheduler, runBackup, databaseFilePath } from '$lib/server/backup';
+import { migrate, pendingChanges } from '$lib/server/db/migrate';
+import { APP_VERSION } from '$lib/version';
+import type { HandleServerError, ServerInit } from '@sveltejs/kit';
 
-if (!building) {
+const databaseUrl = () => env.DATABASE_URL ?? 'file:./data/coach.db';
+
+export const init: ServerInit = async () => {
+	if (building) return;
+	console.log(`[coach] v${APP_VERSION} starting`);
+
+	const url = databaseUrl();
+	const client = createClient({ url });
+	try {
+		const pending = await pendingChanges(client);
+		if (pending.length > 0) {
+			// Protect the training history before touching the schema.
+			if (databaseFilePath(url)) {
+				try {
+					const b = await runBackup({ databaseUrl: url, backupDir: env.BACKUP_DIR || undefined });
+					console.log(`[migrate] pre-migration backup: ${b.file}`);
+				} catch (e) {
+					console.error('[migrate] pre-migration backup failed (continuing):', e);
+				}
+			}
+			const applied = await migrate(client);
+			console.log(`[migrate] applied: ${applied.join(', ')}`);
+		}
+	} finally {
+		client.close();
+	}
+
 	startBackupScheduler({
-		databaseUrl: env.DATABASE_URL ?? 'file:./data/coach.db',
+		databaseUrl: url,
 		backupDir: env.BACKUP_DIR || undefined,
 		retention: env.BACKUP_RETENTION ? Number(env.BACKUP_RETENTION) : undefined,
 		hour: env.BACKUP_HOUR ? Number(env.BACKUP_HOUR) : undefined
 	});
-}
+};
 
 /**
  * Central error monitoring. SvelteKit calls this for any unexpected server error

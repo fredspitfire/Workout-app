@@ -5,10 +5,7 @@
  * provided alternatives. Returns null on failure (caller reports "couldn't apply").
  * The engine recomputes the numbers for any swapped exercise.
  */
-import Anthropic from '@anthropic-ai/sdk';
-import { env } from '$env/dynamic/private';
-
-const MODEL = 'claude-sonnet-4-6';
+import { askClaude, extractJson } from './claude.ts';
 
 export interface TweakExercise {
 	plannedId: number;
@@ -27,29 +24,10 @@ You may ONLY swap exercises: for an exercise you decide to change, pick a replac
 Guidance: interpret intent (e.g. "shoulder's tweaky" -> swap painful overhead/pressing movements for gentler options in their options; "more arms" -> swap an accessory for a biceps/triceps option if present). Make the smallest set of swaps that satisfies the request.
 Respond with ONLY JSON: {"swaps":[{"plannedId":N,"newId":N}],"summary":"one short sentence describing what you changed"}. If nothing should change, return an empty swaps array with a summary explaining why.`;
 
-function extractJson(text: string): unknown {
-	const s = text.indexOf('{');
-	const e = text.lastIndexOf('}');
-	if (s === -1 || e === -1) throw new Error('no json');
-	return JSON.parse(text.slice(s, e + 1));
-}
-
 export async function tweakPlan(request: string, exercises: TweakExercise[]): Promise<TweakResult | null> {
-	const apiKey = env.ANTHROPIC_API_KEY;
-	if (!apiKey) return null;
-	const client = new Anthropic({ apiKey });
-
+	const text = await askClaude({ label: 'plan tweak', system: SYSTEM, user: { request, exercises } });
+	if (!text) return null;
 	try {
-		const res = await client.messages.create({
-			model: MODEL,
-			max_tokens: 800,
-			system: SYSTEM,
-			messages: [{ role: 'user', content: JSON.stringify({ request, exercises }) }]
-		});
-		const text = res.content
-			.filter((c): c is Anthropic.TextBlock => c.type === 'text')
-			.map((c) => c.text)
-			.join('');
 		const parsed = extractJson(text) as { swaps?: { plannedId: number; newId: number }[]; summary?: string };
 
 		// Validate: each swap must reference a real planned exercise and one of its options.
@@ -60,7 +38,7 @@ export async function tweakPlan(request: string, exercises: TweakExercise[]): Pr
 
 		return { swaps, summary: parsed.summary ?? 'Updated your plan.' };
 	} catch (err) {
-		console.error('[ai] tweak failed:', err);
+		console.error('[ai] tweak: unparseable answer:', err);
 		return null;
 	}
 }

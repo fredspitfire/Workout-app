@@ -1,5 +1,5 @@
 name: Training Coach
-version: "1.0.0"
+version: "1.1.0"
 slug: coach
 description: Personal adaptive training coach — self-hosted PWA
 url: https://github.com/fredspitfire/Workout-app
@@ -17,6 +17,9 @@ ports_description:
 # Samba (to seed and to grab backups) AND included in Home Assistant backups.
 map:
   - share:rw
+# Lets the app call Home Assistant (calendars, phone notifications) through the
+# Supervisor proxy with SUPERVISOR_TOKEN. Applied at install/update time only.
+homeassistant_api: true
 options:
   origin: ""
   anthropic_api_key: ""
