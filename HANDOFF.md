@@ -7,7 +7,7 @@ hockey-game calendar and recovering gracefully from missed workouts.
 - **Owner/only user:** trains at home (full gym: barbell, dumbbells, rack, cables,
   machines), plays hockey on fixed days (Tue/Thu) + occasional dated games.
 - **Repo:** https://github.com/fredspitfire/Workout-app (branch `main`)
-- **Full product plan:** `C:\Users\fred_\.claude\plans\that-s-a-good-point-melodic-hinton.md`
+- **Full product plan:** [PLAN.md](PLAN.md) (plan of record: principles, roadmap, decisions)
 
 ---
 
@@ -202,6 +202,11 @@ serving real data on the LAN, nightly backups landing on `/share/coach/backups`.
   bumps) run best-effort after and only log on failure, since the workout is already
   saved. The finish form uses `use:enhance`, so a failure keeps the in-progress sets on
   screen and shows the error rather than reloading them away.
+
+## Roadmap
+
+Next up: housekeeping (9a), **cardio (Phase 9)**, engine fidelity (Phase 10), remote
+access (Phase 11), optional Capacitor shell (Phase 12). Full detail in [PLAN.md](PLAN.md).
 
 ## Known limitations / notes
 
