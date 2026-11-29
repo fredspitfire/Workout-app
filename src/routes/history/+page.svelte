@@ -105,20 +105,18 @@
 		top: calc(64px + env(safe-area-inset-top));
 		z-index: 5;
 		padding: 16px 4px 8px;
-		color: var(--s-ash);
-		background: var(--s-abyss);
-		font-size: 12px;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
+		color: var(--c-ink);
+		background: var(--c-bg);
+		font-size: 17px;
+		font-weight: 600;
 	}
 	.daycard {
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
 		padding: 8px 0;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		background: var(--s-carbon);
+		border-radius: var(--shape-lg);
+		background: var(--c-card);
 	}
 	.session {
 		display: flex;
@@ -139,7 +137,7 @@
 		height: 40px;
 		flex: 0 0 auto;
 		border-radius: var(--shape-full);
-		border: 1px solid color-mix(in srgb, var(--k) 40%, var(--s-graphite));
+		background: var(--c-control);
 		color: var(--k);
 	}
 	.exrows {

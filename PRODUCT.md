@@ -61,10 +61,10 @@ night").
 
 The name is "Training Coach" (short name "Coach"). The existing app icon is in
 `static/icon-*.png` and `static/icon.svg`. The owner asked for the app to feel native on
-his Pixel (bottom tabs, sheets, a floating main action), dressed in **the same visual
-style as his Finances app (Sandclock)**: dark matte black, hairline cards, Inter, and mint
-only as a signal. Muted tints for rides and hockey are allowed where they help, and
-heart-rate zones keep the Wahoo app's colours.
+his Pixel (bottom tabs, sheets, a floating main action), in a **dark** style. On
+2026-11-29 he chose the **Apple Watch Ultra "Midnight endurance instrument"** style from
+the Refero library (after trying Material You, then his Finances app's Sandclock style,
+and not loving it). Heart-rate zones keep the Wahoo app's colours.
 
 ## Evidence on Hand
 

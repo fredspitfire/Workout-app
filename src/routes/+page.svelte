@@ -303,8 +303,7 @@
 	.hero {
 		margin: 0 var(--gutter);
 		padding: 20px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
+		border-radius: var(--shape-lg);
 		background: var(--k-c);
 		color: var(--k-on-c);
 		display: flex;
@@ -316,23 +315,30 @@
 		align-items: center;
 		gap: 16px;
 	}
-	.hero.live {
-		border-color: var(--s-mint);
-	}
+
 	.hero-icon {
 		display: grid;
 		place-items: center;
 		width: 44px;
 		height: 44px;
 		flex: 0 0 auto;
-		border-radius: 12px;
-		border: 1px solid color-mix(in srgb, var(--k) 40%, var(--s-graphite));
+		border-radius: 50%;
+		background: var(--k-c);
 		color: var(--k);
+	}
+	.kind-lift .hero-icon {
+		background: var(--c-control);
+	}
+	.kind-ride .hero-icon {
+		background: color-mix(in srgb, var(--c-metric) 16%, transparent);
+	}
+	.kind-game .hero-icon {
+		background: color-mix(in srgb, var(--c-orange) 30%, transparent);
 	}
 	.kind-rest .hero-icon,
 	.kind-busy .hero-icon {
-		border-color: var(--s-graphite);
-		color: var(--s-ash);
+		background: var(--c-control);
+		color: var(--c-muted);
 	}
 	.meta {
 		opacity: 0.8;
@@ -360,9 +366,10 @@
 	}
 	.hero .li-trail.weight {
 		color: inherit;
-		font-size: 22px;
-		line-height: 28px;
-		font-weight: 500;
+		font-size: 28px;
+		line-height: 1.14;
+		font-weight: 600;
+		letter-spacing: -0.005em;
 	}
 	.hero .weight small {
 		margin-left: 2px;
@@ -377,9 +384,10 @@
 		display: flex;
 		align-items: center;
 		gap: 8px;
-		font-size: 32px;
-		line-height: 40px;
-		font-weight: 500;
+		font-size: 36px;
+		line-height: 1.1;
+		font-weight: 600;
+		letter-spacing: -0.005em;
 		color: var(--k-on-c);
 	}
 	.target :global(.icon) {
@@ -448,8 +456,8 @@
 	}
 	.next {
 		margin: 0 -8px;
-		padding: 8px;
-		border-radius: var(--shape-md);
+		padding: 10px 18px;
+		border-radius: var(--shape-lg);
 		background: var(--md-surface-container-high);
 		color: var(--md-on-surface);
 	}
@@ -468,10 +476,10 @@
 		gap: 12px;
 		height: 56px;
 		padding: 0 20px 0 16px;
-		border: 1px solid var(--s-grey-3);
+		border: none;
 		border-radius: var(--shape-btn);
-		background: var(--s-abyss);
-		color: var(--s-chalk);
+		background: var(--c-control);
+		color: var(--c-ink);
 		cursor: pointer;
 		isolation: isolate;
 		overflow: hidden;
@@ -482,10 +490,9 @@
 	/* the day's main action: the only mint fill on the screen */
 	.fab.kind-lift,
 	.fab.kind-ride {
-		background: var(--s-mint);
-		border-color: var(--s-mint);
-		color: var(--s-abyss);
-		font-weight: 500;
+		background: var(--c-action);
+		color: var(--c-on-action);
+		font-weight: 600;
 	}
 	.fab::after {
 		content: '';

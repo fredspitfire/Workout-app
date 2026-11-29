@@ -3,6 +3,14 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.7.0 — 2026-11-29
+
+- **New look: "Midnight endurance instrument"** (the Apple Watch Ultra style).
+  Pure black, big confident white headlines and numbers, rounded 28px cards
+  with no borders, pill buttons and inputs. Colour is rationed: blue is the
+  main action, green is rides and endurance, orange is hockey, and lifting is
+  white. Heart-rate zones keep the Wahoo colours. Same layout as before.
+
 ## 1.6.0 — 2026-11-29
 
 - **Same look as the Finances app (Sandclock).** Dark only: matte black,

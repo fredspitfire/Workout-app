@@ -1,29 +1,31 @@
 ---
 name: Training Coach
-description: A native-feeling phone training app in the Sandclock world, a matte-black console where mint is a signal and the week is read by quiet tints.
+description: A native-feeling phone training app in the Midnight endurance instrument world, an absolute-black dark canvas where blue is the one action, green is endurance, and separation comes from contrast alone.
 colors:
-  abyss: "#0a0a0a"
-  carbon: "#171717"
-  graphite: "#222222"
-  ash: "#9b9b9b"
-  chalk: "#ffffff"
-  signal-mint: "#3fe280"
-  signal-mint-hover: "#5fe996"
-  grey-light: "#e4e4e4"
-  grey-mid: "#6e6e6e"
-  grey-dim: "#474747"
-  grey-deep: "#333333"
-  surface-container: "#121212"
-  surface-container-high: "#1d1d1d"
-  surface-container-highest: "#262626"
-  alert: "#ff6b5e"
-  alert-container: "#2a1312"
-  ride: "#6cc6da"
-  ride-container: "#0e1e22"
-  on-ride-container: "#c8eaf2"
-  hockey: "#e2a15f"
-  hockey-container: "#21170d"
-  on-hockey-container: "#f3d6b6"
+  absolute-black: "#000000"
+  carbon: "#111111"
+  graphite: "#1d1d1f"
+  control-charcoal: "#333336"
+  control-charcoal-hover: "#3d3d40"
+  surface-container: "#0a0a0a"
+  hairline: "#232325"
+  divider-gray: "#6e6e73"
+  steel: "#86868b"
+  glyph-silver: "#cccccc"
+  polar-white: "#f5f5f7"
+  purchase-blue: "#0071e3"
+  purchase-blue-hover: "#0077ed"
+  on-action: "#ffffff"
+  link-blue: "#2997ff"
+  battery-green: "#00d959"
+  ride-container: "#04200f"
+  on-ride-container: "#b6f5cf"
+  launch-orange: "#ff791b"
+  ember-black: "#311400"
+  on-ember: "#ffd5b8"
+  alert: "#ff453a"
+  alert-container: "#2c0c0a"
+  on-alert-container: "#ffc4bf"
   zone-1: "#a8a8a8"
   zone-2: "#4fd0ff"
   zone-3: "#5fd03f"
@@ -32,255 +34,260 @@ colors:
   on-zone: "#0d0f12"
 typography:
   display:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
-    fontSize: "44px"
-    fontWeight: 500
-    lineHeight: 1.1
-    letterSpacing: "0.02em"
+    fontFamily: "Inter, -apple-system, SF Pro Text, system-ui, sans-serif"
+    fontSize: "48px"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-0.01em"
   headline:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
-    fontSize: "32px"
-    fontWeight: 500
-    lineHeight: 1.2
-    letterSpacing: "0.05em"
+    fontFamily: "Inter, -apple-system, SF Pro Text, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
+    lineHeight: 1.14
+    letterSpacing: "-0.005em"
   title:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
-    fontSize: "20px"
-    fontWeight: 500
-    lineHeight: 1.4
-    letterSpacing: "0.05em"
+    fontFamily: "Inter, -apple-system, SF Pro Text, system-ui, sans-serif"
+    fontSize: "17px"
+    fontWeight: 600
+    lineHeight: 1.35
+    letterSpacing: "-0.01em"
   body:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
-    fontSize: "15px"
+    fontFamily: "Inter, -apple-system, SF Pro Text, system-ui, sans-serif"
+    fontSize: "17px"
     fontWeight: 400
-    lineHeight: 1.43
-    letterSpacing: "0.05em"
+    lineHeight: 1.47
+    letterSpacing: "-0.01em"
   label:
-    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontFamily: "Inter, -apple-system, SF Pro Text, system-ui, sans-serif"
     fontSize: "12px"
-    fontWeight: 500
+    fontWeight: 600
     lineHeight: 1.33
-    letterSpacing: "0.08em"
+    letterSpacing: "-0.01em"
 rounded:
-  md: "12px"
-  xl: "16px"
-  btn: "16px"
+  badge: "6px"
+  sm: "12px"
+  md: "16px"
+  card: "28px"
+  chip: "36px"
+  pill: "980px"
   full: "9999px"
 spacing:
   gutter: "16px"
+  card-pad: "20px"
   tap: "48px"
   nav-h: "72px"
 components:
-  button-filled:
-    backgroundColor: "{colors.signal-mint}"
-    textColor: "{colors.abyss}"
-    rounded: "{rounded.btn}"
-    height: "40px"
-    padding: "0 18px"
-  button-outlined:
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.btn}"
-    height: "40px"
-    padding: "0 18px"
+  button-primary:
+    backgroundColor: "{colors.purchase-blue}"
+    textColor: "{colors.on-action}"
+    typography: "{typography.title}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+    padding: "0 20px"
+  button-primary-hover:
+    backgroundColor: "{colors.purchase-blue-hover}"
+  button-primary-large:
+    backgroundColor: "{colors.purchase-blue}"
+    textColor: "{colors.on-action}"
+    rounded: "{rounded.pill}"
+    height: "64px"
+  button-secondary:
+    backgroundColor: "{colors.control-charcoal}"
+    textColor: "{colors.polar-white}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+    padding: "0 20px"
+  button-secondary-hover:
+    backgroundColor: "{colors.control-charcoal-hover}"
   button-text:
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.btn}"
-    height: "40px"
-    padding: "0 10px"
-  button-large:
-    backgroundColor: "{colors.signal-mint}"
-    textColor: "{colors.abyss}"
-    rounded: "{rounded.btn}"
-    height: "52px"
-    padding: "0 24px"
+    backgroundColor: "transparent"
+    textColor: "{colors.link-blue}"
+    rounded: "{rounded.pill}"
+    padding: "0 8px"
   chip:
-    textColor: "{colors.ash}"
-    rounded: "{rounded.full}"
-    height: "34px"
-    padding: "0 14px"
+    backgroundColor: "{colors.graphite}"
+    textColor: "{colors.glyph-silver}"
+    rounded: "{rounded.chip}"
+    height: "36px"
+    padding: "0 16px"
   chip-selected:
-    backgroundColor: "{colors.chalk}"
-    textColor: "{colors.abyss}"
-    rounded: "{rounded.full}"
-    height: "34px"
-  field:
-    backgroundColor: "{colors.abyss}"
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.md}"
-    height: "52px"
-    padding: "15px 14px"
-  surface-card:
+    backgroundColor: "{colors.polar-white}"
+    textColor: "{colors.absolute-black}"
+    rounded: "{rounded.chip}"
+  card:
     backgroundColor: "{colors.carbon}"
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.md}"
-  live-card:
-    backgroundColor: "{colors.carbon}"
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.md}"
-  week-strip:
-    backgroundColor: "{colors.carbon}"
-    rounded: "{rounded.md}"
-    padding: "8px 4px 12px"
-  bottom-sheet:
-    backgroundColor: "{colors.carbon}"
-    rounded: "{rounded.xl}"
-  navbar:
-    backgroundColor: "{colors.abyss}"
-    textColor: "{colors.ash}"
-    height: "72px"
-  fab-extended:
-    backgroundColor: "{colors.signal-mint}"
-    textColor: "{colors.abyss}"
-    rounded: "{rounded.btn}"
-    height: "56px"
-    padding: "0 20px 0 16px"
-  snackbar:
-    backgroundColor: "{colors.carbon}"
-    textColor: "{colors.chalk}"
-    rounded: "{rounded.md}"
+    textColor: "{colors.polar-white}"
+    rounded: "{rounded.card}"
+    padding: "20px"
+  card-ride:
+    backgroundColor: "{colors.ride-container}"
+    textColor: "{colors.on-ride-container}"
+    rounded: "{rounded.card}"
+  card-game:
+    backgroundColor: "{colors.ember-black}"
+    textColor: "{colors.on-ember}"
+    rounded: "{rounded.card}"
+  input:
+    backgroundColor: "transparent"
+    textColor: "{colors.polar-white}"
+    rounded: "{rounded.pill}"
     height: "48px"
+    padding: "12px 18px"
+  sheet:
+    backgroundColor: "{colors.graphite}"
+    textColor: "{colors.polar-white}"
+    rounded: "{rounded.card}"
+  nav-bar:
+    backgroundColor: "{colors.absolute-black}"
+    textColor: "{colors.steel}"
+    height: "72px"
 ---
 
 # Design System: Training Coach
 
 ## Overview
 
-**Creative North Star: "The Quiet Console"**
+**Creative North Star: "The Midnight Endurance Instrument"**
 
-Training Coach wears Sandclock, the world of the owner's Finances app (pinned by the owner, not seeded). It is a matte-black console where the only colour that moves is a signal: tonight's session, today, and the button that starts it. Everything else is Abyss, Carbon, Graphite, Ash and Chalk. The Material You world it replaced (tonal blue containers, Roboto Flex, light theme) is gone; the native layout survived.
+A phone training app dressed like the face of a sports watch. The canvas is absolute black, content sits on near-black Carbon cards with big round corners, and every number is large, white, and set in confident 600-weight type. Nothing glows, floats, or casts a shadow. Panels are told apart by how much lighter than black they are, and that is the only depth the system has.
 
-The layout stays native-feeling on a Pixel: bottom tabs, a sticky top app bar, bottom sheets, a snackbar and a floating main action, with workout and ride as immersive screens. Density is thumb-first. Body copy is 15px (Finances uses 14px) because the app is read at arm's length and with sweaty hands. The week is still readable at a glance, but through faint tints and outlines on the kind glyphs, never through filled colour fields.
+Colour is rationed by meaning. One blue fill per screen says "do this now". Green says endurance: rides, completed sets, metrics. Orange on ember says hockey. Lifting itself is plain white. Heart-rate zones keep the Wahoo app's palette because they are data the owner already reads elsewhere, and the ride timer floods the whole screen in the target zone's colour so it can be read at arm's length mid-effort.
+
+The tone is quiet, instrument-grade, and gym-sized: tap targets are generous because hands are sweaty and the phone sits on a bench or a bike mount.
 
 **Key Characteristics:**
-- Dark only. Abyss canvas, Carbon cards, Graphite hairlines; no shadows, no gradients.
-- Mint is a signal and never text; lifting is achromatic; rides take a muted cyan and hockey a muted amber as faint tints.
-- Inter 400/500 only, with positive 0.05em tracking and tabular figures.
-- The `--md-*` role names are kept from the old shell so screens read one vocabulary; only their values are Sandclock.
-- Signatures: the kind-glyph week strip with today's mint circle, the mint-bordered live card, and the ride timer that floods the screen with the target heart-rate zone colour.
+- Dark only, absolute black canvas, no light theme.
+- Separation by contrast: black, Carbon, Graphite, Control Charcoal. No shadows, no gradients.
+- One blue action per screen; green, orange and zone colours each carry one meaning.
+- Sentence-case headings, 600-weight figures, near-tight tracking.
+- Pills for controls, 28px corners for containers, 36px selector chips.
 
 ## Colors
 
-A near-achromatic palette with one signal and two muted kind tints; the Wahoo zone colours are the only saturated hues and they are data.
+A black-and-grey instrument palette with three rationed signal hues and a data-only zone scale.
 
 ### Primary
-- **Signal Mint** (#3fe280, hover #5fe996): a signal, never text and never a kind. Exactly four uses: the main action fill (filled button, extended FAB on lift and ride days), the 3px active-tab underline, today's date circle in the week strip, and the border of the live card (tonight's session). Text on mint is Abyss.
+- **Purchase Blue** (#0071e3): the main action only: Start, Log set, Save, and the Today floating action. Hover steps to #0077ed. Text on it is white. Never used for decoration or for secondary buttons.
+- **Link Blue** (#2997ff): links, text buttons, focus rings, input focus borders, and the text caret. This is the dark-surface link blue; it is not a fill.
+
+### Secondary
+- **Battery Green** (#00d959): endurance and performance. Ride identity, completed-set badges, completed progress segments, the ride total figure. Rides sit on the dark-green container (#04200f) with pale green text (#b6f5cf).
+
+### Tertiary
+- **Launch Orange** (#ff791b): hockey games only, as a badge and glyph colour on Ember Black (#311400) with peach text (#ffd5b8).
 
 ### Neutral
-- **Abyss** (#0a0a0a): page canvas, app bar, nav bar, field fill, text on mint and on chalk-filled chips.
-- **Carbon** (#171717): cards, week strip, bottom sheet, snackbar, list-item hover (#1d1d1d).
-- **Graphite** (#222222): the hairline on every container, divider and button outline.
-- **Ash** (#9b9b9b): secondary text, section labels, inactive tabs, placeholders.
-- **Chalk** (#ffffff): primary text, the selected chip fill, the focus label.
-- **Grey ramp** (#e4e4e4 lift glyphs, #6e6e6e link underlines and disabled text, #474747 outlines and busy-day dashes, #333333): achromatic helpers between Ash and Graphite.
-- **Surface steps** (#121212, #1d1d1d, #262626): the role aliases `surface-container`, `-high`, `-highest` for pressed and hover states.
+- **Absolute Black** (#000000): page canvas, app bar, tab bar base, ride-timer inner bars, text on light-filled chips.
+- **Carbon** (#111111): cards, the week strip, the hero for lifting. A near-black step (#0a0a0a) exists as a container surface.
+- **Graphite** (#1d1d1f): sheets, menus, snackbars, idle selector chips, list-row hover.
+- **Control Charcoal** (#333336): button and control fills, chips on sheets, round steppers (hover #3d3d40).
+- **Hairline** (#232325): 1px separators on Carbon and under the scrolled app bar.
+- **Divider Gray** (#6e6e73): input borders, the dashed outline for busy days.
+- **Steel** (#86868b): helper text, inactive tab labels, placeholders, field labels.
+- **Glyph Silver** (#cccccc): secondary ink, idle chip text, icon buttons.
+- **Polar White** (#f5f5f7): primary text and the selected state (selected chip, today's date, active progress segment).
+- **Alert** (#ff453a): errors and missed sets, on #2c0c0a containers with #ffc4bf text.
 
-### Kind tints (muted, used as faint fills and outlines only)
-- **Ride Cyan** (#6cc6da, container #0e1e22, on-container #c8eaf2): rides. A quiet cousin of Wahoo's Zone 2.
-- **Hockey Amber** (#e2a15f, container #21170d, on-container #f3d6b6): game days.
-- **Lift** is achromatic (#e4e4e4 on Carbon). **Rest and busy** are Ash on Carbon.
-
-### Alert
-- **Alert Red** (#ff6b5e, container #2a1312): the one red, for errors, destructive text buttons and the error snackbar border.
-
-### Heart-rate zones (Wahoo palette, data only)
-Z1 #a8a8a8, Z2 #4fd0ff, Z3 #5fd03f, Z4 #ffc82e, Z5 #ff5a4e, with near-black (#0d0f12) text on all of them. They colour zone chips in the plan and the full-screen ride flood, and match the Wahoo app on purpose.
+### Heart-rate zones (data)
+Zone 1 #a8a8a8, Zone 2 #4fd0ff, Zone 3 #5fd03f, Zone 4 #ffc82e, Zone 5 #ff5a4e, with near-black text (#0d0f12). These are the Wahoo app's colours and appear only where a zone is being communicated: zone chips and the ride timer flood.
 
 ### Named Rules
-**The Signal Only Rule.** Mint is a signal: main action fill, active-tab underline, today's circle, live-card border. Never text, never icon colour, never a kind.
-**The Kind Tint Rule.** A day kind uses its tint through `kind-*` helpers (`--k`, `--k-on`, `--k-c`, `--k-on-c`) as a faint container and outline only. Lifting stays achromatic.
-**The Zone Fidelity Rule.** Zone colours belong to heart-rate zones and keep the Wahoo hues so both apps agree. They are never decoration.
-**The One Red Rule.** Red appears only for errors and destructive actions.
-**The Role Names Rule.** Components read `var(--md-*)` and `var(--s-*)`; screens carry no raw hex.
+**The One Blue Rule.** Purchase Blue fills exactly one thing: the screen's main action. If two blue fills are on screen, one of them is wrong.
+**The Meaning-Per-Hue Rule.** Green is endurance, orange is hockey, zone colours are zones, red is error. A hue never changes job, and lifting stays white.
+**The Contrast Not Shadow Rule.** Depth is stepped surface lightness (black, Carbon, Graphite, Charcoal). Never a shadow, glow, or gradient.
 
 ## Typography
 
-**Display / Body / Label Font:** Inter (self-hosted variable woff2, latin and latin-ext subsets), falling back to Segoe UI, system-ui, sans-serif.
+**Display Font:** Inter (self-hosted, with -apple-system, SF Pro Text, system-ui fallback)
+**Body Font:** Inter, same stack
+**Label/Mono Font:** none; numbers use tabular figures
 
-**Character:** One family, an instrument-panel voice. Positive 0.05em tracking on all text gives labels a technical quality; weight 400 carries everything and 500 is reserved for headings, figures and the main action. Nothing heavier than 500.
+**Character:** Inter stands in for SF Pro, which the web cannot use. Headlines and figures are 600 with slightly negative tracking; body copy is regular weight. Large numbers are the hero.
 
 ### Hierarchy
-- **Display** (500, 44px, 1.1, 0.02em): large numeric moments.
-- **Headline** (500, 32/28/24px, 1.2): readouts and sheet targets.
-- **Title** (500, 20px, 1.4 for app bar and sheet titles; 16px and 14px for list heads).
-- **Body** (400, 15px page default, 1.43; 16/14/12px variants): copy and list lines. Secondary lines are Ash at 13px.
-- **Label** (500, 12px, 0.08em, uppercase): section titles and field labels, always Ash; the way Finances names its figures.
-- **Ride timer scale:** clock up to 168px (`min(34vw, 168px)`), step label 32px, target `min(7vw, 30px)`, for arm's-length reading.
+- **Display** (600, 48px, 1.0): big numbers such as ride totals and key figures.
+- **Headline** (600, 32 / 28 / 24px, about 1.14): screen titles, load weights on the hero card (28px).
+- **Title** (600, 21 / 17 / 15px): card titles, list headings, main button labels.
+- **Section title** (600, 22px, 1.2, sentence case, white): headings that open a group.
+- **Body** (400, 17 / 15 / 13px, 1.47 / 1.4 / 1.38): reading text; 13px for helper copy in Steel.
+- **Label** (600, 15px and 12px): tab labels, small set-index badges.
+- **Ride clock** (600, min(34vw, 168px), line-height 1, wdth 110): the one oversized element, for arm's-length reading.
+- **Stepper figure** (600, 40px): weight and rep entry.
 
 ### Named Rules
-**The Tabular Rule.** Any figure that changes or aligns (clock, weight, reps, date) uses tabular numerals (`.num`).
-**The Two Weights Rule.** Inter 400 and 500 only.
+**The Sentence-Case Rule.** Headings and labels are sentence case, white or Steel, never letter-spaced caps.
+**The Tabular Figure Rule.** Every changing number uses tabular figures so values do not jitter.
 
 ## Layout
 
-A single centred column capped at 640px with a 16px gutter. The sticky top app bar (min-height 64px) holds a 20px title, an Ash subtitle (date and phase) and trailing actions, on Abyss with a Graphite hairline once scrolled. The fixed bottom tab bar is 72px plus the safe-area inset on Abyss with a Graphite top border; content reserves that space. Targets are 48px, rows 56px, fields 52px, large buttons 52px; workout and ride go larger (64-104px controls). Check-in pills scroll horizontally without a scrollbar. Workout and ride are immersive: no tab bar, whole viewport.
+A single centred column capped at 640px with a 16px gutter and 16px gaps between cards; cards use 20px internal padding. A sticky app bar (64px minimum, black, with a hairline appearing on scroll) sits above content, and a fixed 72px bottom tab bar with four destinations sits below. The lifting and riding screens are immersive: the tab bar disappears and the main action is a 64px pill. Today carries an extended floating action pill at bottom right above the tab bar. Tap targets are 44 to 48px at minimum and 64px for in-set actions. Chips scroll horizontally in a row without a visible scrollbar when they overflow. The tab bar and app bar both respect the 640px column on wide screens, and safe-area insets are honoured.
 
 ## Elevation & Depth
 
-Flat. There are no shadows and no gradients anywhere; depth is a Carbon card on an Abyss canvas bounded by a 1px Graphite hairline, and sheets sit over a 60% black scrim. The only emphasis device is the mint border on the live card. (The ride timer's on-flood zone chip carries a 2px ring in the on-zone colour; that is an outline, not a shadow.)
+Flat. There are no shadows, no gradients, and no glows. Depth is expressed by stepping surface lightness: black canvas, Carbon cards, Graphite sheets and snackbars, Control Charcoal controls. The tab bar is a translucent black (92%) with a 20px backdrop blur and a hairline top edge, the one use of blur, because it scrolls over content. Sheets lift only by sliding in over a 60% black scrim. The active zone chip on the ride timer carries a 2px solid ring, not a shadow.
 
 ### Named Rules
-**The Hairline Rule.** Separation comes from 1px Graphite borders and Carbon-on-Abyss, never from shadow.
+**The Flat Always Rule.** No surface gets a shadow in any state; hover and press change fill or opacity only.
 
 ## Shapes
 
-12px is the minimum container radius: cards, fields, the week strip, glyph tiles, snackbar. 16px for buttons, the FAB, the sheet's top corners and the ride timer's main control. Pills (9999px) for chips, segmented choices, the date circle, icon buttons and progress bars. Fields are plain 12px outlined boxes with the label above, not notched.
+Rounded and pill-forward. Containers (cards, week strip, snackbars, sheet tops, the hero) use 28px. Selector chips are 36px. All buttons and text inputs are pills (980px). Badges are 6px; list-row hovers and textareas use 12 to 16px. Round controls (icon buttons, set badges, date numbers, steppers) are circles. Cards have no border; the occasional bordered row is a 1px hairline outline used for a completed or historical row, never for emphasis.
 
 ## Components
 
 ### Buttons
-- **Shape:** 16px radius, 40px high, 14px, 18px side padding; large is 52px at 15px.
-- **Filled (the one main action per screen):** Signal Mint fill, Abyss text, weight 500; hover #5fe996.
-- **Outlined / tonal:** transparent, 1px Graphite border, Chalk text; hover border turns Ash.
-- **Text:** Chalk with an underline in #6e6e6e that goes white on hover. **Danger:** Alert Red.
-- **Disabled:** #6e6e6e text, Graphite border, transparent.
+- **Shape:** pill (980px), 44px minimum height, 20px side padding, 16px label.
+- **Primary:** Purchase Blue fill, white 600 label. The gym-sized variant is 52px (large) or 64px (in-set Log set, Start ride, 17 to 18px label), larger than a compact store button because it is pressed mid-workout.
+- **Secondary / tonal:** Control Charcoal fill, Polar White label, hover #3d3d40.
+- **Text:** transparent, Link Blue, underline on hover.
+- **Danger:** Alert red label on the neutral fill.
+- **States:** press drops opacity to 0.8; disabled is 40%.
+- **Kind button:** a kind-coloured fill is available on the Today hero; the blue Today floating action covers lift and ride.
 
 ### Chips
-Pills, 34px, 1px Graphite border, Ash text. The chosen one is filled white with Abyss text and a leading check. Backed by a visually hidden checkbox so they work without JS. Used for check-in (Tired, Short on time, Can't today, Sore legs) and "Something else...".
+- **Style:** Graphite fill, Glyph Silver 15px text, 36px high (40px tall variant), 36px radius; on a sheet the idle fill steps up to Control Charcoal.
+- **State:** selected chips turn Polar White with black 600 text and a check; they never turn blue.
 
 ### Cards / Containers
-- **Surface card:** Carbon, 12px, 1px Graphite, no shadow.
-- **Live card (signature):** tonight's session card with a Signal Mint border; the glyph tile carries the kind's muted tint outline. Rows inside are separated by a 14% on-container hairline.
+- **Corner Style:** 28px.
+- **Background:** Carbon; ride cards use the dark-green container and games use Ember Black.
+- **Border / shadow:** none.
+- **Internal Padding:** 20px (16px on compact lists).
 
 ### Inputs / Fields
-Label above in uppercase Ash 12px, input below: 52px, 12px radius, Abyss fill, 1px Graphite border, 15px text. Focus turns the border Ash and the label Chalk; caret is mint. Supporting text sits below in Ash 12px. Native select uses a drawn Ash chevron.
-
-### Lists and section labels
-Rows are 56px, 16px gaps, head 15px with an Ash 13px supporting line and tabular trailing figure; pressed rows hover to #1d1d1d. Section titles are 12px/500 uppercase Ash with 0.08em tracking.
+- **Style:** label above in 13px Steel, then a 48px pill with a 1px Divider Gray border on a transparent fill, 17px text; textareas use a 16px radius; selects show a Steel chevron.
+- **Focus:** the border turns Link Blue and the label brightens to Glyph Silver.
+- **Error / Disabled:** errors use Alert red text; placeholders are Steel.
 
 ### Navigation
-- **Bottom tabs:** four destinations (Today, Plan, History, Setup) on Abyss with a Graphite top border. Inactive Ash, active Chalk at weight 500 with a 3px Signal Mint underline that scales in. Hidden on workout and ride.
-- **Top app bar:** sticky, Abyss, 20px title, Ash subtitle, optional back or close icon button.
+- **Style:** fixed 72px bottom bar, four equal destinations, 12px labels, a 64 by 32px icon area.
+- **States:** inactive Steel; active Polar White with a 600 label. No tinted indicator pill is drawn.
+- **App bar:** black, 64px minimum, title and optional subtitle, hairline on scroll.
 
-### Week Strip (signature)
-Seven columns on a Carbon, Graphite-bordered 12px container: weekday letter, date number (today in a filled mint circle with Abyss text) and a 36px glyph tile. Game, lift, ride show a kind-tint container with a 35% tint outline; completed days fill solid in the kind colour with a check; rest fades to 45%, busy has a dashed outline, past days dim to 60%. The whole strip links to Plan.
+### Week strip
+A Carbon card of seven day columns. Each column has a weekday label, a date circle (today inverts to white with black text), and a 36px kind glyph: lift glyphs sit on Control Charcoal, ride on dark green, hockey on ember, busy days dashed, rest days dimmed to 45%. A completed day fills with the kind colour; past days drop to 60%.
 
-### Bottom Sheet and Snackbar
-- Sheet: native `<dialog>`, Carbon, 1px Graphite, 16px top radius, 32x4 drag handle, drag down to dismiss, rises 400ms on emphasized-decelerate, leaves in 200ms. Holds forms (adjust, log ride).
-- Snackbar: Carbon, Graphite border, 12px radius, above the tab bar, auto-dismiss 4-10s with a text OK button; errors use the alert role, an Alert Red border and text.
+### Sheets and snackbar
+Sheets are Graphite, 28px top corners, a 32 by 4 grab handle, 640px maximum width, sliding in over a 60% scrim, draggable to dismiss. The snackbar is a Graphite bar (28px corners) above the tab bar; errors turn its text Alert red.
 
-### Extended FAB
-56px, 16px radius, right 16px above the tab bar. On lift and ride days ("Start workout", "Start ride") it is the Signal Mint main action; otherwise an Abyss fill with a #474747 outline for "Adjust". Hover and press use a currentColor layer at 8% and 12%.
-
-### Ride Timer Flood (signature)
-The ride screen background is the current step's zone colour with a 600ms colour transition; text is near-black on every zone, controls are 72px circles on a 14% black scrim, and the main control is a 104px near-black square (16px radius).
-
-## Motion
-A quiet fade between tabs (90ms out, 180ms in), sheets rise on emphasized-decelerate, the snackbar slides up 16px, the active-tab underline scales in over 250ms, state changes take 150ms. Nothing bounces. Reduced motion collapses durations to 0.01ms.
+### Ride timer (signature component)
+While a ride runs, the whole screen floods with the current step's zone colour with near-black ink: step label (32px), the huge clock, target range, next step, a thin progress bar, and 72px controls around a 104px main control. The flood eases between colours over 0.6s and desaturates when paused.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** reserve Signal Mint for the main action fill, the active-tab 3px underline, today's circle and the live-card border.
-- **Do** colour days by kind with the `kind-*` helpers, as faint tints and outlines; keep lifting achromatic.
-- **Do** read `var(--md-*)` and `var(--s-*)` roles and the `--shape-*` scale.
-- **Do** keep body at 15px, inputs at 52px and targets at 48px or larger, larger still (64-104px) in workout and ride.
-- **Do** use tabular numerals for every changing figure.
-- **Do** keep zone colours at the Wahoo values.
+- **Do** keep Purchase Blue to the single main action on a screen.
+- **Do** use Battery Green for rides and completed work, orange on ember for hockey, and plain white for lifting.
+- **Do** separate surfaces by stepping black, Carbon, Graphite, Control Charcoal.
+- **Do** use 28px cards, 36px chips, and pill buttons and inputs, with 44px minimum and 64px in-set targets.
+- **Do** use Link Blue (#2997ff) for links and focus on black, and keep Alert red (#ff453a) for errors.
+- **Do** use tabular figures for every changing number.
+- **Do** keep the zone palette to zone data and the ride flood.
 
 ### Don't:
-- **Don't** set text or icons in mint, or use mint as a kind colour.
-- **Don't** add shadows or gradients; separate with Graphite hairlines.
-- **Don't** use a second red, a light theme, or any weight above 500.
-- **Don't** use container radii under 12px or pill-shaped buttons; chips and icon buttons are the only pills.
-- **Don't** use zone or kind colours for decoration.
-- **Don't** show the tab bar on workout and ride, or hide it on the tab screens.
+- **Don't** add shadows, glows, or gradients to any surface.
+- **Don't** use blue as decoration, as a selected-chip colour, or on a second button in the same view.
+- **Don't** introduce a light theme.
+- **Don't** reuse green, orange, or zone colours for anything that is not their meaning.
+- **Don't** set headings in letter-spaced caps; use sentence case.
+- **Don't** make tap targets smaller than 44px, or in-set actions smaller than 64px.

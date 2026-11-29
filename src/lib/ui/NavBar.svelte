@@ -31,8 +31,10 @@
 		grid-template-columns: repeat(4, 1fr);
 		height: calc(var(--nav-h) + env(safe-area-inset-bottom));
 		padding: 10px max(8px, calc((100% - 640px) / 2)) calc(12px + env(safe-area-inset-bottom));
-		background: var(--s-abyss);
-		border-top: 1px solid var(--s-graphite);
+		background: rgb(0 0 0 / 0.92);
+		backdrop-filter: saturate(1.8) blur(20px);
+		-webkit-backdrop-filter: saturate(1.8) blur(20px);
+		border-top: 1px solid var(--c-line);
 		view-transition-name: navbar;
 	}
 	.dest {
@@ -56,36 +58,19 @@
 		isolation: isolate;
 	}
 	.lbl {
-		position: relative;
-		padding-bottom: 7px;
 		font-size: 12px;
 		line-height: 16px;
-		letter-spacing: 0.05em;
-	}
-	.lbl::after {
-		content: '';
-		position: absolute;
-		left: 50%;
-		bottom: 0;
-		width: 100%;
-		height: 3px;
-		background: var(--s-mint);
-		transform: translateX(-50%) scaleX(0);
-		transition: transform 0.25s var(--ease-emph-decel);
 	}
 	.dest {
 		transition: color 0.15s ease;
 	}
 	.dest:hover {
-		color: var(--s-chalk);
+		color: var(--c-ink);
 	}
 	.dest.on {
-		color: var(--s-chalk);
+		color: var(--c-ink);
 	}
 	.dest.on .lbl {
-		font-weight: 500;
-	}
-	.dest.on .lbl::after {
-		transform: translateX(-50%) scaleX(1);
+		font-weight: 600;
 	}
 </style>

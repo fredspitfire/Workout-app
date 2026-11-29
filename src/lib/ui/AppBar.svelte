@@ -33,7 +33,7 @@
 		<a class="icon-btn lead" href={nav} aria-label={navLabel}><Icon name={navIcon} /></a>
 	{/if}
 	<div class="titles" class:inset={!nav}>
-		<h1 class="title-l">{title}</h1>
+		<h1 class="headline-m">{title}</h1>
 		{#if subtitle}<p class="body-m variant sub">{subtitle}</p>{/if}
 	</div>
 	{#if actions}<div class="actions">{@render actions()}</div>{/if}
@@ -49,13 +49,13 @@
 		gap: 4px;
 		min-height: 64px;
 		padding: calc(env(safe-area-inset-top) + 8px) max(4px, calc((100% - 640px) / 2)) 8px;
-		background: var(--s-abyss);
+		background: var(--c-bg);
 		border-bottom: 1px solid transparent;
 		transition: border-color 0.2s ease;
 		view-transition-name: appbar;
 	}
 	.appbar.scrolled {
-		border-bottom-color: var(--s-graphite);
+		border-bottom-color: var(--c-line);
 	}
 	.lead {
 		color: var(--md-on-surface);

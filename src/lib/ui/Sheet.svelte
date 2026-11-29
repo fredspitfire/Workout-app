@@ -98,16 +98,17 @@
 		animation: scrim-out 0.2s linear forwards;
 	}
 	.panel {
-		--field-bg: var(--s-carbon);
-		background: var(--s-carbon);
-		border: 1px solid var(--s-graphite);
-		border-bottom: none;
+		background: var(--c-raised);
 		border-radius: var(--shape-xl) var(--shape-xl) 0 0;
 		max-height: 90dvh;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding-bottom: calc(24px + env(safe-area-inset-bottom));
 		transition: transform 0.25s var(--ease-emph-decel);
+	}
+	/* on the Graphite sheet, controls step up to Control Charcoal */
+	.panel :global(.chip:not(.selected)) {
+		background: var(--c-control);
 	}
 	.grip {
 		position: sticky;

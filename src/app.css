@@ -1,19 +1,22 @@
 /*
- * Training Coach — Sandclock, the same visual world as the Finances app.
+ * Training Coach — "Midnight endurance instrument" (the Apple Watch Ultra
+ * style from the Refero library, chosen by the owner 2026-11-29).
  *
- * Dark only. Matte black canvas (#0a0a0a), #171717 cards with #222 hairlines,
- * white text with Ash helpers, Inter with its positive 0.05em tracking, 12 px
- * cards and inputs, 16 px buttons, pills for chips and segmented choices, no
- * gradients and no shadows.
+ * Dark only. Absolute black canvas, Carbon #111111 cards with 28px corners
+ * and no borders or shadows (separation comes from contrast), Polar White
+ * #f5f5f7 text with Steel #86868b helpers. Big, confident 600-weight numbers
+ * and headlines with near-tight tracking. Pill buttons, pill inputs and
+ * 36px selector chips.
  *
- * Signal Mint is the one signal colour: the main action on a screen, the
- * active tab, today, and the border of the live card (tonight's session).
- * Lifting stays achromatic. Rides and hockey keep a muted tint so the week
- * reads at a glance, and heart-rate zones keep the Wahoo app's colours
- * because they are data. One red, for errors only.
+ * Colour is rationed:
+ * - Purchase Blue #0071e3 is the main action (Start, Log set, Save).
+ * - Battery Green #00d959 is performance and endurance: rides and metrics.
+ * - Launch Orange #ff791b on Ember #311400 is a badge colour: hockey games.
+ * Lifting is white. Heart-rate zones keep the Wahoo app's colours (data).
+ * SF Pro can't be used on the web, so Inter, the reference's own fallback,
+ * is self-hosted.
  *
- * The --md-* role names are kept from the app shell so every screen reads
- * the same tokens; only their values belong to Sandclock.
+ * The --c-* and --md-* names are roles, so screens read the same tokens.
  */
 
 @font-face {
@@ -35,63 +38,70 @@
 		U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
 
-/* ---------- Sandclock palette (dark only) ---------- */
+/* ---------- palette (dark only) ---------- */
 :root {
 	color-scheme: dark;
 
-	--s-abyss: #0a0a0a;
-	--s-carbon: #171717;
-	--s-graphite: #222222;
-	--s-ash: #9b9b9b;
-	--s-chalk: #ffffff;
-	--s-mint: #3fe280;
-	--s-mint-hover: #5fe996;
-	--s-grey-1: #e4e4e4;
-	--s-grey-2: #6e6e6e;
-	--s-grey-3: #474747;
-	--s-grey-4: #333333;
-	--s-alert: #ff6b5e;
+	--c-bg: #000000; /* Absolute Black */
+	--c-card: #111111; /* Carbon */
+	--c-raised: #1d1d1f; /* Graphite: sheets, menus */
+	--c-control: #333336; /* Control Charcoal: chip and control fills */
+	--c-line: #232325; /* faint hairline on Carbon */
+	--c-line-2: #6e6e73; /* Divider Gray: input borders */
+	--c-line-3: #333336;
+	--c-ink: #f5f5f7; /* Polar White */
+	--c-ink-2: #cccccc; /* Glyph Silver */
+	--c-muted: #86868b; /* Steel */
+	--c-muted-2: #6e6e73;
+	--c-action: #0071e3; /* Purchase Blue */
+	--c-action-hover: #0077ed;
+	--c-on-action: #ffffff;
+	--c-link: #2997ff; /* Apple's dark-surface link blue (Link Blue #0066cc is for white) */
+	--c-metric: #00d959; /* Battery Green */
+	--c-orange: #ff791b; /* Launch Orange */
+	--c-ember: #311400; /* Ember Black */
+	--c-alert: #ff453a;
 
 	/* Roles */
-	--md-primary: var(--s-mint);
-	--md-on-primary: var(--s-abyss);
-	--md-primary-container: var(--s-carbon);
-	--md-on-primary-container: var(--s-chalk);
-	--md-secondary: var(--s-ash);
-	--md-on-secondary: var(--s-abyss);
-	--md-secondary-container: var(--s-graphite);
-	--md-on-secondary-container: var(--s-chalk);
-	/* hockey: a muted amber that sits in the dark */
-	--md-tertiary: #e2a15f;
-	--md-on-tertiary: var(--s-abyss);
-	--md-tertiary-container: #21170d;
-	--md-on-tertiary-container: #f3d6b6;
-	/* rides: a muted cyan, a quiet cousin of Wahoo's Zone 2 */
-	--md-ride: #6cc6da;
-	--md-on-ride: var(--s-abyss);
-	--md-ride-container: #0e1e22;
-	--md-on-ride-container: #c8eaf2;
-	--md-error: var(--s-alert);
-	--md-on-error: var(--s-abyss);
-	--md-error-container: #2a1312;
-	--md-on-error-container: #ffc9c3;
+	--md-primary: var(--c-action);
+	--md-on-primary: var(--c-on-action);
+	--md-primary-container: var(--c-card);
+	--md-on-primary-container: var(--c-ink);
+	--md-secondary: var(--c-muted);
+	--md-on-secondary: var(--c-bg);
+	--md-secondary-container: var(--c-control);
+	--md-on-secondary-container: var(--c-ink);
+	/* hockey: Launch Orange on Ember */
+	--md-tertiary: var(--c-orange);
+	--md-on-tertiary: var(--c-bg);
+	--md-tertiary-container: var(--c-ember);
+	--md-on-tertiary-container: #ffd5b8;
+	/* rides: Battery Green — endurance reads green */
+	--md-ride: var(--c-metric);
+	--md-on-ride: var(--c-bg);
+	--md-ride-container: #04200f;
+	--md-on-ride-container: #b6f5cf;
+	--md-error: var(--c-alert);
+	--md-on-error: var(--c-bg);
+	--md-error-container: #2c0c0a;
+	--md-on-error-container: #ffc4bf;
 
-	--md-surface: var(--s-abyss);
-	--md-surface-dim: var(--s-abyss);
-	--md-surface-container-lowest: var(--s-abyss);
-	--md-surface-container-low: var(--s-carbon);
-	--md-surface-container: #121212;
-	--md-surface-container-high: #1d1d1d;
-	--md-surface-container-highest: #262626;
-	--md-on-surface: var(--s-chalk);
-	--md-on-surface-variant: var(--s-ash);
-	--md-outline: var(--s-grey-3);
-	--md-outline-variant: var(--s-graphite);
-	--md-inverse-surface: var(--s-chalk);
-	--md-inverse-on-surface: var(--s-abyss);
-	--md-inverse-primary: var(--s-abyss);
+	--md-surface: var(--c-bg);
+	--md-surface-dim: var(--c-bg);
+	--md-surface-container-lowest: var(--c-bg);
+	--md-surface-container-low: var(--c-card);
+	--md-surface-container: #0a0a0a;
+	--md-surface-container-high: var(--c-raised);
+	--md-surface-container-highest: var(--c-control);
+	--md-on-surface: var(--c-ink);
+	--md-on-surface-variant: var(--c-muted);
+	--md-outline: var(--c-line-2);
+	--md-outline-variant: var(--c-line);
+	--md-inverse-surface: var(--c-ink);
+	--md-inverse-on-surface: var(--c-bg);
+	--md-inverse-primary: var(--c-action);
 	--md-scrim: #000000;
-	--md-shadow: transparent; /* no shadows in this system */
+	--md-shadow: transparent; /* separation comes from contrast, not shadows */
 
 	/* Heart-rate zones (Wahoo palette — data, not decoration) */
 	--zone-1: #a8a8a8;
@@ -101,19 +111,20 @@
 	--zone-5: #ff5a4e;
 	--on-zone: #0d0f12;
 
-	--picker-filter: invert(0.85);
+	--picker-filter: invert(0.9);
 }
 
 /* ---------- type, shape, motion ---------- */
 :root {
-	--font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+	--font: 'Inter', -apple-system, 'SF Pro Text', system-ui, sans-serif;
 
-	--shape-xs: 12px;
+	--shape-xs: 6px; /* badges */
 	--shape-sm: 12px;
-	--shape-md: 12px;
-	--shape-lg: 12px;
-	--shape-xl: 16px;
-	--shape-btn: 16px;
+	--shape-md: 16px;
+	--shape-lg: 28px; /* cards and media tiles */
+	--shape-xl: 28px;
+	--shape-chip: 36px; /* selector chips */
+	--shape-btn: 980px; /* pills */
 	--shape-full: 9999px;
 
 	--ease-emph-decel: cubic-bezier(0.05, 0.7, 0.1, 1);
@@ -132,20 +143,21 @@
 html {
 	-webkit-text-size-adjust: 100%;
 	-webkit-tap-highlight-color: transparent;
-	scrollbar-color: var(--s-grey-3) transparent;
+	scrollbar-color: var(--c-control) transparent;
 }
 
 html,
 body {
 	margin: 0;
 	padding: 0;
-	background: var(--s-abyss);
-	color: var(--s-chalk);
+	background: var(--c-bg);
+	color: var(--c-ink);
 	font-family: var(--font);
-	font-size: 15px;
-	line-height: 1.43;
-	letter-spacing: 0.05em;
+	font-size: 16px;
+	line-height: 1.47;
+	letter-spacing: -0.01em;
 	-webkit-font-smoothing: antialiased;
+	font-feature-settings: 'cv11', 'ss01';
 	overscroll-behavior-y: none;
 }
 
@@ -154,12 +166,12 @@ body {
 }
 
 ::selection {
-	background: var(--s-chalk);
-	color: var(--s-abyss);
+	background: var(--c-action);
+	color: var(--c-on-action);
 }
 
 :focus-visible {
-	outline: 2px solid var(--s-mint);
+	outline: 2px solid var(--c-link);
 	outline-offset: 2px;
 }
 
@@ -171,9 +183,8 @@ p {
 }
 
 a {
-	color: var(--s-chalk);
-	text-underline-offset: 3px;
-	text-decoration-color: var(--s-grey-2);
+	color: var(--c-link);
+	text-decoration: none;
 }
 
 input,
@@ -183,75 +194,77 @@ button {
 	font: inherit;
 	color: inherit;
 	letter-spacing: inherit;
-	accent-color: var(--s-chalk);
-	caret-color: var(--s-mint);
+	accent-color: var(--c-ink);
+	caret-color: var(--c-link);
 }
 
 .num {
 	font-variant-numeric: tabular-nums;
 }
 
-/* Type scale: 400 carries everything; 500 for headings, figures and the main action. */
+/* Type scale — Major Second from a 17px base; 600 for display and figures. */
 .display-m {
-	font-size: 44px;
-	line-height: 1.1;
-	font-weight: 500;
-	letter-spacing: 0.02em;
+	font-size: 48px;
+	line-height: 1;
+	font-weight: 600;
+	letter-spacing: -0.01em;
 }
 .headline-l {
 	font-size: 32px;
-	line-height: 1.2;
-	font-weight: 500;
+	line-height: 1.13;
+	font-weight: 600;
+	letter-spacing: -0.005em;
 }
 .headline-m {
 	font-size: 28px;
-	line-height: 1.2;
-	font-weight: 500;
+	line-height: 1.14;
+	font-weight: 600;
+	letter-spacing: -0.005em;
 }
 .headline-s {
 	font-size: 24px;
-	line-height: 1.33;
-	font-weight: 500;
+	line-height: 1.17;
+	font-weight: 600;
 }
 .title-l {
-	font-size: 20px;
-	line-height: 1.4;
-	font-weight: 500;
+	font-size: 21px;
+	line-height: 1.19;
+	font-weight: 600;
 }
 .title-m {
-	font-size: 16px;
-	line-height: 1.5;
-	font-weight: 500;
+	font-size: 17px;
+	line-height: 1.35;
+	font-weight: 600;
 }
 .title-s {
-	font-size: 14px;
-	line-height: 1.43;
-	font-weight: 500;
+	font-size: 15px;
+	line-height: 1.33;
+	font-weight: 600;
 }
 .body-l {
-	font-size: 16px;
-	line-height: 1.5;
+	font-size: 17px;
+	line-height: 1.47;
 }
 .body-m {
-	font-size: 14px;
-	line-height: 1.43;
-}
-.body-s {
-	font-size: 12px;
+	font-size: 15px;
 	line-height: 1.4;
 }
+.body-s {
+	font-size: 13px;
+	line-height: 1.38;
+}
 .label-l {
-	font-size: 14px;
-	line-height: 1.43;
-	font-weight: 500;
+	font-size: 15px;
+	line-height: 1.33;
+	font-weight: 600;
 }
 .label-m {
 	font-size: 12px;
 	line-height: 1.33;
-	font-weight: 500;
+	font-weight: 600;
 }
 .variant {
-	color: var(--s-ash);
+	color: var(--c-muted);
 }
 h1,
 h2,
@@ -261,89 +274,75 @@ h2,
 	text-wrap: balance;
 }
 
-/* ---------- buttons ---------- */
+/* ---------- buttons: pills ---------- */
 .btn {
 	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	min-height: 40px;
-	padding: 0 18px;
-	border: 1px solid var(--s-graphite);
+	min-height: 44px;
+	padding: 0 20px;
+	border: none;
 	border-radius: var(--shape-btn);
-	background: transparent;
-	color: var(--s-chalk);
-	font-size: 14px;
-	line-height: 1.43;
+	background: var(--c-control);
+	color: var(--c-ink);
+	font-size: 16px;
+	line-height: 1.25;
 	font-weight: 400;
 	text-decoration: none;
 	cursor: pointer;
 	transition:
-		border-color 0.15s ease,
 		background-color 0.15s ease,
-		color 0.15s ease;
+		color 0.15s ease,
+		opacity 0.15s ease;
 	-webkit-user-select: none;
 	user-select: none;
 }
 .btn:hover:not(:disabled) {
-	border-color: var(--s-ash);
+	background: #3d3d40;
 }
 .btn:active:not(:disabled) {
-	background: var(--md-surface-container-high);
+	opacity: 0.8;
 }
 .btn:disabled {
 	cursor: default;
-	color: var(--s-grey-2) !important;
-	border-color: var(--s-graphite) !important;
-	background: transparent !important;
+	opacity: 0.4;
 }
 .btn.with-icon {
-	padding-left: 14px;
+	padding-left: 16px;
 }
-/* The main action on a screen: the only mint fill. */
+/* The main action: the only blue fill. */
 .btn.filled {
-	background: var(--s-mint);
-	border-color: var(--s-mint);
-	color: var(--s-abyss);
-	font-weight: 500;
+	background: var(--c-action);
+	color: var(--c-on-action);
+	font-weight: 600;
 }
 .btn.filled:hover:not(:disabled) {
-	background: var(--s-mint-hover);
-	border-color: var(--s-mint-hover);
-}
-.btn.filled:active:not(:disabled) {
-	background: var(--s-mint);
+	background: var(--c-action-hover);
 }
 .btn.tonal,
 .btn.outlined {
-	background: transparent;
-	color: var(--s-chalk);
+	background: var(--c-control);
+	color: var(--c-ink);
 }
 .btn.text {
-	border-color: transparent;
-	color: var(--s-chalk);
-	padding: 0 10px;
-	text-decoration: underline;
-	text-decoration-color: var(--s-grey-2);
-	text-underline-offset: 4px;
+	background: transparent;
+	color: var(--c-link);
+	padding: 0 8px;
 }
 .btn.text:hover:not(:disabled) {
-	border-color: transparent;
-	text-decoration-color: var(--s-chalk);
-}
-.btn.text:active:not(:disabled) {
 	background: transparent;
-	color: var(--s-ash);
+	text-decoration: underline;
+	text-underline-offset: 3px;
 }
 .btn.danger {
-	color: var(--s-alert);
-	text-decoration-color: var(--s-alert);
+	color: var(--c-alert);
 }
 .btn.large {
 	min-height: 52px;
-	font-size: 15px;
-	padding: 0 24px;
+	font-size: 17px;
+	padding: 0 26px;
 }
 .btn.block {
 	display: flex;
@@ -354,52 +353,52 @@ h2,
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: 48px;
-	height: 48px;
+	width: 44px;
+	height: 44px;
 	border: none;
 	border-radius: var(--shape-full);
 	background: transparent;
-	color: var(--s-ash);
+	color: var(--c-ink-2);
 	cursor: pointer;
 	text-decoration: none;
-	transition: color 0.15s ease;
+	transition: background-color 0.15s ease;
 }
 .icon-btn:hover,
 .icon-btn:active {
-	color: var(--s-chalk);
+	background: var(--c-raised);
+	color: var(--c-ink);
 }
 
-/* ---------- chips: pills, the chosen one filled white ---------- */
+/* ---------- selector chips (36px, charcoal; chosen one white) ---------- */
 .chip {
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;
-	min-height: 34px;
-	padding: 0 14px;
-	border-radius: var(--shape-full);
-	border: 1px solid var(--s-graphite);
-	background: transparent;
-	color: var(--s-ash);
-	font-size: 13px;
-	line-height: 1.4;
+	min-height: 36px;
+	padding: 0 16px;
+	border-radius: var(--shape-chip);
+	border: none;
+	background: var(--c-raised);
+	color: var(--c-ink-2);
+	font-size: 15px;
+	line-height: 1.33;
 	cursor: pointer;
 	white-space: nowrap;
 	text-decoration: none;
 	transition:
-		border-color 0.15s ease,
-		color 0.15s ease,
-		background-color 0.15s ease;
+		background-color 0.15s ease,
+		color 0.15s ease;
 }
 .chip:hover {
-	border-color: var(--s-ash);
-	color: var(--s-chalk);
+	background: var(--c-control);
+	color: var(--c-ink);
 }
 .chip.selected,
 input:checked + .chip {
-	background: var(--s-chalk);
-	border-color: var(--s-chalk);
-	color: var(--s-abyss);
-	padding-left: 10px;
+	background: var(--c-ink);
+	color: var(--c-bg);
+	font-weight: 600;
+	padding-left: 12px;
 }
 .chip-input {
 	position: absolute;
@@ -409,7 +408,7 @@ input:checked + .chip {
 	pointer-events: none;
 }
 .chip-input:focus-visible + .chip {
-	outline: 2px solid var(--s-mint);
+	outline: 2px solid var(--c-link);
 	outline-offset: 2px;
 }
 .chip .chip-check {
@@ -423,7 +422,7 @@ input:checked + .chip .chip-check {
 	min-height: 40px;
 }
 
-/* ---------- text fields ---------- */
+/* ---------- fields: label above, pill inputs ---------- */
 .field {
 	display: flex;
 	flex-direction: column;
@@ -433,61 +432,62 @@ input:checked + .chip .chip-check {
 .field > select,
 .field > textarea {
 	width: 100%;
-	min-height: 52px;
-	padding: 15px 14px;
-	border: 1px solid var(--s-graphite);
-	border-radius: 12px;
-	background: var(--s-abyss);
-	color: var(--s-chalk);
-	font-size: 15px;
-	line-height: 1.43;
+	min-height: 48px;
+	padding: 12px 18px;
+	border: 1px solid var(--c-line-2);
+	border-radius: var(--shape-btn);
+	background: transparent;
+	color: var(--c-ink);
+	font-size: 17px;
+	line-height: 1.35;
 	outline: none;
 	appearance: none;
 	-webkit-appearance: none;
 	transition: border-color 0.15s ease;
 }
+.field > textarea {
+	border-radius: var(--shape-md);
+}
 .field > select {
-	padding-right: 42px;
-	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%239b9b9b'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
+	padding-right: 44px;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2386868b'%3E%3Cpath d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");
 	background-repeat: no-repeat;
-	background-position: right 12px center;
+	background-position: right 14px center;
 	background-size: 22px;
 }
 .field > select option {
-	background: var(--s-carbon);
-	color: var(--s-chalk);
+	background: var(--c-raised);
+	color: var(--c-ink);
 }
 .field > input:focus,
 .field > select:focus,
 .field > textarea:focus {
-	border-color: var(--s-ash);
+	border-color: var(--c-link);
 }
 .field > input::placeholder,
 .field > textarea::placeholder {
-	color: var(--s-ash);
+	color: var(--c-muted);
 }
 .field > .label {
 	order: -1;
-	color: var(--s-ash);
-	font-size: 12px;
+	padding-left: 4px;
+	color: var(--c-muted);
+	font-size: 13px;
 	line-height: 1.3;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
-	pointer-events: none;
-	max-width: calc(100% - 20px);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 .field:focus-within > .label {
-	color: var(--s-chalk);
+	color: var(--c-ink-2);
 }
 .field > .supporting {
 	display: block;
+	padding-left: 4px;
 	margin-top: -2px;
-	color: var(--s-ash);
-	font-size: 12px;
-	line-height: 1.4;
+	color: var(--c-muted);
+	font-size: 13px;
+	line-height: 1.38;
 }
 .field input[type='time']::-webkit-calendar-picker-indicator,
 .field input[type='date']::-webkit-calendar-picker-indicator {
@@ -517,18 +517,18 @@ input:checked + .chip .chip-check {
 	flex-direction: column;
 }
 .list-item .li-head {
-	font-size: 15px;
-	line-height: 1.43;
+	font-size: 17px;
+	line-height: 1.35;
 }
 .list-item .li-sup {
-	font-size: 13px;
-	line-height: 1.4;
-	color: var(--s-ash);
+	font-size: 14px;
+	line-height: 1.38;
+	color: var(--c-muted);
 }
 .list-item .li-trail {
 	flex: 0 0 auto;
-	font-size: 14px;
-	color: var(--s-ash);
+	font-size: 15px;
+	color: var(--c-muted);
 	font-variant-numeric: tabular-nums;
 }
 a.list-item,
@@ -538,33 +538,30 @@ button.list-item {
 }
 a.list-item:hover,
 button.list-item:hover {
-	background: #1d1d1d;
+	background: var(--c-raised);
 }
 
 /* ---------- containers ---------- */
 .surface-card {
-	background: var(--s-carbon);
-	border: 1px solid var(--s-graphite);
-	border-radius: 12px;
+	background: var(--c-card);
+	border-radius: var(--shape-lg);
 }
-/* Section labels: small, uppercase, Ash — the way Finances names its figures. */
+/* Section headings: sentence case, white, confident — like the reference's section headings. */
 .section-title {
-	padding: 16px 16px 8px;
-	color: var(--s-ash);
-	font-size: 12px;
-	line-height: 1.33;
-	font-weight: 500;
-	letter-spacing: 0.08em;
-	text-transform: uppercase;
+	padding: 28px 16px 10px;
+	color: var(--c-ink);
+	font-size: 22px;
+	line-height: 1.2;
+	font-weight: 600;
+	letter-spacing: -0.005em;
 }
 
-/* Kind tokens. Lifting is achromatic (it's the default work); rides and
-   hockey carry a muted tint; rest and busy stay grey. Mint is never a kind. */
+/* Kind tokens: lifting is white; rides are Battery Green; hockey is Launch Orange on Ember. */
 .kind-lift {
-	--k: var(--s-grey-1);
-	--k-on: var(--s-abyss);
-	--k-c: var(--s-carbon);
-	--k-on-c: var(--s-chalk);
+	--k: var(--c-ink);
+	--k-on: var(--c-bg);
+	--k-c: var(--c-card);
+	--k-on-c: var(--c-ink);
 }
 .kind-ride {
 	--k: var(--md-ride);
@@ -580,10 +577,10 @@ button.list-item:hover {
 }
 .kind-rest,
 .kind-busy {
-	--k: var(--s-ash);
-	--k-on: var(--s-abyss);
-	--k-c: var(--s-carbon);
-	--k-on-c: var(--s-chalk);
+	--k: var(--c-muted);
+	--k-on: var(--c-bg);
+	--k-c: var(--c-card);
+	--k-on-c: var(--c-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -600,7 +597,7 @@ button.list-item:hover {
 	animation: 90ms var(--ease-emph-accel) both fade-out;
 }
 ::view-transition-new(root) {
-	animation: 180ms var(--ease-emph-decel) 60ms both fade-in;
+	animation: 200ms var(--ease-emph-decel) 60ms both fade-in;
 }
 @keyframes fade-out {
 	to {

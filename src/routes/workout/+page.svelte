@@ -327,10 +327,10 @@
 		transition: background-color 0.2s;
 	}
 	.seg.done::before {
-		background: var(--s-grey-1);
+		background: var(--c-metric);
 	}
 	.seg.active::before {
-		background: var(--s-mint);
+		background: var(--c-ink);
 		top: 8px;
 		height: 8px;
 	}
@@ -338,16 +338,15 @@
 		display: flex;
 		gap: 12px;
 		align-items: flex-start;
-		padding: 12px 16px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		color: var(--s-ash);
+		padding: 14px 18px;
+		border-radius: var(--shape-lg);
+		background: var(--c-card);
+		color: var(--c-ink-2);
 	}
 	.excard {
-		--field-bg: var(--s-carbon);
-		background: var(--s-carbon);
-		border: 1px solid var(--s-graphite);
-		border-radius: 12px;
+		--field-bg: var(--c-card);
+		background: var(--c-card);
+		border-radius: var(--shape-lg);
 		padding: 20px;
 		touch-action: pan-y;
 		will-change: transform;
@@ -359,9 +358,8 @@
 	}
 	.warmup {
 		margin-top: 16px;
-		padding: 12px;
-		border-radius: var(--shape-lg);
-		border: 1px dashed var(--s-grey-3);
+		padding-top: 16px;
+		border-top: 1px solid var(--c-line);
 	}
 	.wchips {
 		display: flex;
@@ -386,11 +384,10 @@
 		min-height: 36px;
 		padding: 0 12px 0 6px;
 		border-radius: var(--shape-full);
-		border: 1px solid var(--s-graphite);
-		background: var(--s-abyss);
-		color: var(--s-chalk);
+		background: var(--c-control);
+		color: var(--c-ink);
 		font-size: 16px;
-		font-weight: 500;
+		font-weight: 600;
 	}
 	.setchip .label-m {
 		display: grid;
@@ -398,16 +395,16 @@
 		width: 24px;
 		height: 24px;
 		border-radius: var(--shape-full);
-		background: var(--s-chalk);
-		color: var(--s-abyss);
+		background: var(--c-metric);
+		color: var(--c-bg);
 	}
 	.setchip.miss {
-		border-color: var(--s-alert);
-		color: var(--s-alert);
+		border-color: var(--c-alert);
+		color: var(--c-alert);
 	}
 	.setchip.miss .label-m {
-		background: var(--s-alert);
-		color: var(--s-abyss);
+		background: var(--c-alert);
+		color: var(--c-bg);
 	}
 	.entry {
 		margin-top: 20px;
@@ -431,10 +428,10 @@
 		width: 64px;
 		height: 64px;
 		flex: 0 0 auto;
-		border: 1px solid var(--s-graphite);
+		border: none;
 		border-radius: var(--shape-btn);
-		background: transparent;
-		color: var(--s-chalk);
+		background: var(--c-control);
+		color: var(--c-ink);
 		cursor: pointer;
 		isolation: isolate;
 		overflow: hidden;
@@ -449,7 +446,7 @@
 		z-index: -1;
 	}
 	.round:hover {
-		border-color: var(--s-ash);
+		background: #3d3d40;
 	}
 	.round:active::after {
 		opacity: 0.12;
@@ -458,14 +455,14 @@
 		flex: 1;
 		min-width: 0;
 		height: 64px;
-		border: 1px solid var(--s-graphite);
-		border-radius: 12px;
-		background: var(--s-abyss);
-		color: var(--s-chalk);
+		border: none;
+		border-radius: var(--shape-btn);
+		background: var(--c-bg);
+		color: var(--c-ink);
 		text-align: center;
-		font-size: 36px;
+		font-size: 40px;
 		line-height: 44px;
-		font-weight: 500;
+		font-weight: 600;
 		outline: none;
 		-moz-appearance: textfield;
 		appearance: textfield;
@@ -475,7 +472,7 @@
 		-webkit-appearance: none;
 	}
 	.stepper input:focus {
-		border-color: var(--s-ash);
+		border-color: var(--c-muted);
 	}
 	.logbtn {
 		min-height: 64px;
@@ -491,9 +488,9 @@
 		gap: 8px;
 		margin-top: 20px;
 		min-height: 64px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		color: var(--s-chalk);
+		border-radius: var(--shape-lg);
+		border: 1px solid var(--c-line);
+		color: var(--c-ink);
 	}
 	.prevbtn {
 		margin: 12px auto 0;
@@ -510,8 +507,8 @@
 		justify-content: space-between;
 		gap: 12px;
 		padding: 10px 12px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
+		border-radius: var(--shape-lg);
+		border: 1px solid var(--c-line);
 	}
 	.histrow .num {
 		text-align: right;
@@ -526,9 +523,9 @@
 	}
 	.errbanner {
 		padding: 12px 16px;
-		border-radius: var(--shape-md);
-		border: 1px solid var(--s-alert);
-		color: var(--s-alert);
+		border-radius: var(--shape-lg);
+		border: 1px solid var(--c-alert);
+		color: var(--c-alert);
 	}
 	.endearly {
 		align-self: center;
@@ -555,13 +552,13 @@
 		gap: 8px;
 		padding: 4px 4px 4px 16px;
 		border-radius: var(--shape-full);
-		background: var(--s-chalk);
-		color: var(--s-abyss);
+		background: var(--c-ink);
+		color: var(--c-bg);
 		animation: rest-in 0.3s var(--ease-emph-decel);
 	}
 	.skiprest {
-		color: var(--s-abyss);
-		text-decoration-color: var(--s-grey-3);
+		color: var(--c-bg);
+		text-decoration-color: var(--c-line-2);
 	}
 	@keyframes rest-in {
 		from {

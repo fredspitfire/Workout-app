@@ -1,144 +1,119 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T15:00:00-05:00",
+  "generatedAt": "2026-11-29T16:00:00-05:00",
   "title": "Design System: Training Coach",
   "extensions": {
     "colorMeta": {
-      "signal-mint": { "role": "primary", "displayName": "Signal Mint", "canonical": "#3fe280", "tonalRamp": ["#0b3a1f", "#126a37", "#1fa357", "#3fe280", "#5fe996", "#8ff0b6", "#c2f7d6", "#e8fcf0"] },
-      "abyss": { "role": "neutral", "displayName": "Abyss", "canonical": "#0a0a0a", "tonalRamp": ["#0a0a0a", "#121212", "#171717", "#1d1d1d", "#222222", "#262626", "#333333", "#474747"] },
-      "ash": { "role": "neutral", "displayName": "Ash", "canonical": "#9b9b9b", "tonalRamp": ["#333333", "#474747", "#6e6e6e", "#9b9b9b", "#a8a8a8", "#c4c4c4", "#e4e4e4", "#ffffff"] },
-      "alert": { "role": "error", "displayName": "Alert Red", "canonical": "#ff6b5e", "tonalRamp": ["#2a1312", "#4d201c", "#7a3029", "#b84c42", "#ff6b5e", "#ff948a", "#ffc9c3", "#ffe9e6"] },
-      "ride": { "role": "custom", "displayName": "Ride Cyan", "canonical": "#6cc6da", "tonalRamp": ["#0e1e22", "#173540", "#245563", "#3a8499", "#6cc6da", "#9ad8e6", "#c8eaf2", "#e6f6fa"] },
-      "hockey": { "role": "custom", "displayName": "Hockey Amber", "canonical": "#e2a15f", "tonalRamp": ["#21170d", "#3d2a16", "#6a4a26", "#a8742f", "#e2a15f", "#ebba8a", "#f3d6b6", "#faeddc"] },
-      "zone-2": { "role": "custom", "displayName": "Wahoo Zone Cyan", "canonical": "#4fd0ff", "tonalRamp": ["#0b4a61", "#0f7da1", "#29b6e8", "#4fd0ff", "#7fddff", "#a9e8ff", "#d0f3ff", "#ecfaff"] }
+      "purchase-blue": { "role": "primary", "displayName": "Purchase Blue", "canonical": "#0071e3", "tonalRamp": ["#001e3d", "#003a75", "#0055ab", "#0071e3", "#2e8cf0", "#5ca8f5", "#99c9f9", "#d6e8fc"] },
+      "link-blue": { "role": "primary", "displayName": "Link Blue", "canonical": "#2997ff", "tonalRamp": ["#00264d", "#004a94", "#006fd6", "#2997ff", "#57adff", "#85c4ff", "#b8dcff", "#e3f1ff"] },
+      "battery-green": { "role": "secondary", "displayName": "Battery Green", "canonical": "#00d959", "tonalRamp": ["#04200f", "#065c2a", "#009a3f", "#00d959", "#33e37a", "#66ec9a", "#b6f5cf", "#e6fcef"] },
+      "launch-orange": { "role": "tertiary", "displayName": "Launch Orange", "canonical": "#ff791b", "tonalRamp": ["#311400", "#6e2f00", "#b04d00", "#ff791b", "#ff9548", "#ffb27a", "#ffd5b8", "#fff0e5"] },
+      "absolute-black": { "role": "neutral", "displayName": "Absolute Black", "canonical": "#000000", "tonalRamp": ["#000000", "#0a0a0a", "#111111", "#1d1d1f", "#232325", "#333336", "#3d3d40", "#6e6e73"] },
+      "steel": { "role": "neutral", "displayName": "Steel", "canonical": "#86868b", "tonalRamp": ["#333336", "#6e6e73", "#86868b", "#a1a1a6", "#cccccc", "#e0e0e2", "#f5f5f7", "#ffffff"] },
+      "polar-white": { "role": "neutral", "displayName": "Polar White", "canonical": "#f5f5f7", "tonalRamp": ["#6e6e73", "#86868b", "#a1a1a6", "#cccccc", "#dcdcde", "#e8e8ea", "#f5f5f7", "#ffffff"] },
+      "alert": { "role": "error", "displayName": "Alert", "canonical": "#ff453a", "tonalRamp": ["#2c0c0a", "#6b1b16", "#b02f27", "#ff453a", "#ff6b62", "#ff918a", "#ffc4bf", "#ffe8e6"] },
+      "zone-2": { "role": "data", "displayName": "Zone 2 Sky", "canonical": "#4fd0ff", "tonalRamp": ["#0a3a4d", "#106a8a", "#2a9fcc", "#4fd0ff", "#7bdcff", "#a6e8ff", "#d0f4ff", "#eefaff"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display", "purpose": "Large numeric moments." },
-      "headline": { "displayName": "Headline", "purpose": "Readouts and sheet targets." },
-      "title": { "displayName": "Title", "purpose": "App bar and sheet titles." },
-      "body": { "displayName": "Body", "purpose": "Reading text and list lines at 15px for arm's-length use." },
-      "label": { "displayName": "Label", "purpose": "Uppercase Ash section titles and field labels." }
+      "display": { "displayName": "Display", "purpose": "Big figures: ride totals and key numbers." },
+      "headline": { "displayName": "Headline", "purpose": "Screen titles and load weights." },
+      "title": { "displayName": "Title", "purpose": "Card titles, list heads, main button labels." },
+      "body": { "displayName": "Body", "purpose": "Reading text and list rows." },
+      "label": { "displayName": "Label", "purpose": "Tab labels and small badges." }
     },
     "shadows": [],
     "motion": [
-      { "name": "ease-emph-decel", "value": "cubic-bezier(0.05, 0.7, 0.1, 1)", "purpose": "Sheets rising (400ms), tab underline scale-in (250ms), snackbar entry, fade-through entry (180ms after 60ms)." },
-      { "name": "ease-emph-accel", "value": "cubic-bezier(0.3, 0, 0.8, 0.15)", "purpose": "Sheets leaving (200ms), fade-through exit (90ms)." },
-      { "name": "ease-std", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "Ride zone flood colour transition (600ms)." },
-      { "name": "state", "value": "150ms ease", "purpose": "Border, colour and background changes on buttons, chips, rows." }
+      { "name": "ease-emph-decel", "value": "cubic-bezier(0.05, 0.7, 0.1, 1)", "purpose": "Sheets (0.4s), snackbar and fade-in entering." },
+      { "name": "ease-emph-accel", "value": "cubic-bezier(0.3, 0, 0.8, 0.15)", "purpose": "Sheet and fade exits (0.2s and 90ms)." },
+      { "name": "ease-std", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "Ride flood colour change over 0.6s." },
+      { "name": "state-fade", "value": "0.15s ease", "purpose": "Hover, press and chip colour changes." }
     ],
-    "breakpoints": [
-      { "name": "column-max", "value": "640px" }
-    ]
+    "breakpoints": [{ "name": "column", "value": "640px" }]
   },
   "components": [
     {
-      "name": "Filled Button",
-      "kind": "button",
-      "refersTo": "button-filled",
-      "description": "The one main action on a screen, the only mint fill.",
-      "html": "<button class=\"ds-btn\">Save</button>",
-      "css": ".ds-btn{min-height:40px;padding:0 18px;border:1px solid var(--s-mint,#3fe280);border-radius:16px;background:var(--s-mint,#3fe280);color:var(--s-abyss,#0a0a0a);font:500 14px/1.43 Inter,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;transition:background-color .15s,border-color .15s}.ds-btn:hover{background:var(--s-mint-hover,#5fe996);border-color:var(--s-mint-hover,#5fe996)}.ds-btn:focus-visible{outline:2px solid var(--s-mint,#3fe280);outline-offset:2px}"
+      "name": "Primary Button", "kind": "button", "refersTo": "button-primary",
+      "description": "The one blue main action.",
+      "html": "<button class=\"ds-btn-primary\">Log set</button>",
+      "css": ".ds-btn-primary{background:#0071e3;color:#fff;min-height:44px;padding:0 20px;border:none;border-radius:980px;font:600 16px Inter,system-ui,sans-serif;letter-spacing:-0.01em;cursor:pointer;transition:background-color .15s ease,opacity .15s ease}.ds-btn-primary:hover{background:#0077ed}.ds-btn-primary:active{opacity:.8}.ds-btn-primary:focus-visible{outline:2px solid #2997ff;outline-offset:2px}"
     },
     {
-      "name": "Outlined Button",
-      "kind": "button",
-      "refersTo": "button-outlined",
-      "description": "Secondary action: transparent with a Graphite hairline.",
-      "html": "<button class=\"ds-btn-o\">Adjust</button>",
-      "css": ".ds-btn-o{min-height:40px;padding:0 18px;border:1px solid var(--s-graphite,#222);border-radius:16px;background:transparent;color:var(--s-chalk,#fff);font:400 14px/1.43 Inter,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;transition:border-color .15s}.ds-btn-o:hover{border-color:var(--s-ash,#9b9b9b)}.ds-btn-o:focus-visible{outline:2px solid var(--s-mint,#3fe280);outline-offset:2px}"
+      "name": "Gym Primary Button", "kind": "button", "refersTo": "button-primary-large",
+      "description": "In-set and Start action, 64px tall.",
+      "html": "<button class=\"ds-btn-gym\">Start ride</button>",
+      "css": ".ds-btn-gym{display:flex;align-items:center;justify-content:center;width:100%;min-height:64px;background:#0071e3;color:#fff;border:none;border-radius:980px;font:600 18px Inter,system-ui,sans-serif;letter-spacing:-0.01em;cursor:pointer}.ds-btn-gym:hover{background:#0077ed}.ds-btn-gym:active{opacity:.8}.ds-btn-gym:focus-visible{outline:2px solid #2997ff;outline-offset:2px}"
     },
     {
-      "name": "Choice Chip",
-      "kind": "chip",
-      "refersTo": "chip-selected",
-      "description": "Check-in pill; the chosen one is filled white.",
-      "html": "<span class=\"ds-chip\">Tired</span> <span class=\"ds-chip sel\">Short on time</span>",
-      "css": ".ds-chip{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border:1px solid var(--s-graphite,#222);border-radius:9999px;background:transparent;color:var(--s-ash,#9b9b9b);font:400 13px/1.4 Inter,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;transition:border-color .15s,color .15s}.ds-chip:hover{border-color:var(--s-ash,#9b9b9b);color:var(--s-chalk,#fff)}.ds-chip.sel{background:var(--s-chalk,#fff);border-color:var(--s-chalk,#fff);color:var(--s-abyss,#0a0a0a)}"
+      "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary",
+      "description": "Charcoal pill for non-primary actions.",
+      "html": "<button class=\"ds-btn-secondary\">Skip</button>",
+      "css": ".ds-btn-secondary{background:#333336;color:#f5f5f7;min-height:44px;padding:0 20px;border:none;border-radius:980px;font:400 16px Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease}.ds-btn-secondary:hover{background:#3d3d40}.ds-btn-secondary:focus-visible{outline:2px solid #2997ff;outline-offset:2px}"
     },
     {
-      "name": "Label-Above Field",
-      "kind": "input",
-      "refersTo": "field",
-      "description": "Uppercase Ash label above a 12px outlined input.",
-      "html": "<label class=\"ds-field\"><span class=\"lab\">Weight</span><input value=\"72.5\"></label>",
-      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;width:240px}.ds-field .lab{color:var(--s-ash,#9b9b9b);font:500 12px/1.3 Inter,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase}.ds-field input{min-height:52px;padding:15px 14px;border:1px solid var(--s-graphite,#222);border-radius:12px;background:var(--s-abyss,#0a0a0a);color:var(--s-chalk,#fff);font:400 15px/1.43 Inter,system-ui,sans-serif;letter-spacing:.05em;outline:none;transition:border-color .15s}.ds-field input:focus{border-color:var(--s-ash,#9b9b9b)}.ds-field:focus-within .lab{color:var(--s-chalk,#fff)}"
+      "name": "Selector Chip", "kind": "chip", "refersTo": "chip",
+      "description": "36px chip; the chosen one turns white.",
+      "html": "<span class=\"ds-chip\">Tired</span> <span class=\"ds-chip ds-on\">Short on time</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;min-height:36px;padding:0 16px;border-radius:36px;background:#1d1d1f;color:#cccccc;font:400 15px Inter,system-ui,sans-serif;cursor:pointer;transition:background-color .15s ease,color .15s ease}.ds-chip:hover{background:#333336;color:#f5f5f7}.ds-chip.ds-on{background:#f5f5f7;color:#000;font-weight:600}"
     },
     {
-      "name": "Live Card",
-      "kind": "card",
-      "refersTo": "live-card",
-      "description": "Tonight's session: a Carbon card with a Signal Mint border and a faintly tinted kind glyph.",
-      "html": "<div class=\"ds-live\"><span class=\"ic\"></span><div><div class=\"t\">Upper body A</div><div class=\"m\">55 min · Accumulation</div></div></div>",
-      "css": ".ds-live{display:flex;align-items:center;gap:16px;padding:20px;border:1px solid var(--s-mint,#3fe280);border-radius:12px;background:var(--s-carbon,#171717);color:var(--s-chalk,#fff);font-family:Inter,system-ui,sans-serif;letter-spacing:.05em}.ds-live .ic{width:56px;height:56px;border-radius:12px;border:1px solid #474747;background:var(--s-carbon,#171717)}.ds-live .t{font:500 20px/1.4 Inter,system-ui,sans-serif}.ds-live .m{font:400 14px/1.43 Inter,system-ui,sans-serif;color:var(--s-ash,#9b9b9b)}"
+      "name": "Card", "kind": "card", "refersTo": "card",
+      "description": "Carbon container with 28px corners; no border or shadow.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-t\">Tonight</div><div class=\"ds-n\">45 min</div></div>",
+      "css": ".ds-card{background:#111111;color:#f5f5f7;border-radius:28px;padding:20px;font-family:Inter,system-ui,sans-serif}.ds-t{font-size:17px;font-weight:600;letter-spacing:-0.01em}.ds-n{font-size:48px;line-height:1;font-weight:600;letter-spacing:-0.01em;color:#00d959;font-variant-numeric:tabular-nums;margin-top:8px}"
     },
     {
-      "name": "Week Strip",
-      "kind": "custom",
-      "refersTo": "week-strip",
-      "description": "Seven days, today in a mint circle, kind glyphs as faint tints and outlines.",
-      "html": "<div class=\"ds-strip\"><span class=\"d\"><i>M</i><b>23</b><u class=\"lift\"></u></span><span class=\"d today\"><i>T</i><b>24</b><u class=\"ride\"></u></span><span class=\"d\"><i>W</i><b>25</b><u class=\"game\"></u></span><span class=\"d\"><i>T</i><b>26</b><u class=\"rest\"></u></span></div>",
-      "css": ".ds-strip{display:grid;grid-template-columns:repeat(4,64px);gap:4px;padding:8px 4px 12px;border:1px solid var(--s-graphite,#222);border-radius:12px;background:var(--s-carbon,#171717);font-family:Inter,system-ui,sans-serif;letter-spacing:.05em}.ds-strip .d{display:flex;flex-direction:column;align-items:center;gap:4px}.ds-strip i{font:500 12px/1.33 Inter,system-ui,sans-serif;font-style:normal;color:var(--s-ash,#9b9b9b)}.ds-strip b{display:grid;place-items:center;width:32px;height:32px;border-radius:9999px;font:500 14px Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}.ds-strip .today b{background:var(--s-mint,#3fe280);color:var(--s-abyss,#0a0a0a)}.ds-strip u{width:36px;height:36px;border-radius:12px;border:1px solid #333}.ds-strip .lift{background:#171717;border-color:#474747}.ds-strip .ride{background:#0e1e22;border-color:#2b5560}.ds-strip .game{background:#21170d;border-color:#5a4228}.ds-strip .rest{opacity:.45}"
+      "name": "Pill Input", "kind": "input", "refersTo": "input",
+      "description": "Label above, pill field with Divider Gray border.",
+      "html": "<label class=\"ds-field\"><span>Weight</span><input value=\"135\"></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:8px;font-family:Inter,system-ui,sans-serif}.ds-field span{padding-left:4px;color:#86868b;font-size:13px}.ds-field input{min-height:48px;padding:12px 18px;border:1px solid #6e6e73;border-radius:980px;background:transparent;color:#f5f5f7;font:400 17px Inter,system-ui,sans-serif;outline:none;transition:border-color .15s ease}.ds-field input:focus{border-color:#2997ff}.ds-field:focus-within span{color:#cccccc}"
     },
     {
-      "name": "Bottom Tabs",
-      "kind": "nav",
-      "refersTo": "navbar",
-      "description": "Four tabs on Abyss; active is Chalk with a 3px mint underline.",
-      "html": "<nav class=\"ds-nav\"><a class=\"on\"><span class=\"l\">Today</span></a><a><span class=\"l\">Plan</span></a><a><span class=\"l\">History</span></a><a><span class=\"l\">Setup</span></a></nav>",
-      "css": ".ds-nav{display:grid;grid-template-columns:repeat(4,1fr);width:360px;height:72px;padding:10px 8px 12px;box-sizing:border-box;background:var(--s-abyss,#0a0a0a);border-top:1px solid var(--s-graphite,#222);font:400 12px/16px Inter,system-ui,sans-serif;letter-spacing:.05em}.ds-nav a{display:flex;align-items:center;justify-content:center;color:var(--s-ash,#9b9b9b);transition:color .15s}.ds-nav a:hover{color:var(--s-chalk,#fff)}.ds-nav .l{position:relative;padding-bottom:7px}.ds-nav .on{color:var(--s-chalk,#fff);font-weight:500}.ds-nav .on .l::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--s-mint,#3fe280)}"
+      "name": "Tab Bar", "kind": "nav", "refersTo": "nav-bar",
+      "description": "72px bottom bar, 12px labels, white active state.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-on\">Today</a><a>Plan</a><a>History</a><a>Setup</a></nav>",
+      "css": ".ds-nav{display:grid;grid-template-columns:repeat(4,1fr);height:72px;padding:10px 8px 12px;background:rgb(0 0 0/.92);border-top:1px solid #232325;font-family:Inter,system-ui,sans-serif}.ds-nav a{display:flex;align-items:flex-end;justify-content:center;color:#86868b;font-size:12px;line-height:16px;transition:color .15s ease;cursor:pointer}.ds-nav a:hover{color:#f5f5f7}.ds-nav a.ds-on{color:#f5f5f7;font-weight:600}"
     },
     {
-      "name": "Extended FAB",
-      "kind": "button",
-      "refersTo": "fab-extended",
-      "description": "The day's main action floating above the tab bar; mint on lift and ride days.",
-      "html": "<button class=\"ds-fab\">Start workout</button>",
-      "css": ".ds-fab{height:56px;padding:0 20px 0 16px;border:1px solid var(--s-mint,#3fe280);border-radius:16px;background:var(--s-mint,#3fe280);color:var(--s-abyss,#0a0a0a);font:500 15px/1.43 Inter,system-ui,sans-serif;letter-spacing:.05em;cursor:pointer;transition:opacity .15s}.ds-fab:hover{opacity:.92}.ds-fab:focus-visible{outline:2px solid var(--s-mint,#3fe280);outline-offset:2px}"
-    },
-    {
-      "name": "Zone Flood Chips",
-      "kind": "custom",
-      "refersTo": "zone-3",
-      "description": "Heart-rate zone chips in the Wahoo colours with near-black text.",
-      "html": "<span class=\"ds-z z1\">Z1</span><span class=\"ds-z z2\">Z2</span><span class=\"ds-z z3\">Z3</span><span class=\"ds-z z4\">Z4</span><span class=\"ds-z z5\">Z5</span>",
-      "css": ".ds-z{display:inline-grid;place-items:center;height:30px;min-width:44px;margin-right:6px;border-radius:12px;color:#0d0f12;font:500 14px Inter,system-ui,sans-serif;letter-spacing:.05em}.ds-z.z1{background:#a8a8a8}.ds-z.z2{background:#4fd0ff}.ds-z.z3{background:#5fd03f}.ds-z.z4{background:#ffc82e}.ds-z.z5{background:#ff5a4e}"
+      "name": "Ride Zone Chip", "kind": "custom", "refersTo": "card-ride",
+      "description": "Zone colour chip the ride timer floods with.",
+      "html": "<span class=\"ds-z ds-z2\">Z2</span> <span class=\"ds-z ds-z4\">Z4</span>",
+      "css": ".ds-z{display:inline-grid;place-items:center;width:44px;height:30px;border-radius:9999px;color:#0d0f12;font:500 14px Inter,system-ui,sans-serif}.ds-z2{background:#4fd0ff}.ds-z4{background:#ffc82e}"
     }
   ],
   "narrative": {
-    "northStar": "The Quiet Console",
-    "overview": "Training Coach wears Sandclock, the world of the owner's Finances app (pinned by the owner, not seeded). It is a matte-black console where the only colour that moves is a signal: tonight's session, today, and the button that starts it. Everything else is Abyss, Carbon, Graphite, Ash and Chalk. The Material You world it replaced is gone; the native layout survived.\n\nThe layout stays native-feeling on a Pixel: bottom tabs, a sticky top app bar, bottom sheets, a snackbar and a floating main action, with workout and ride as immersive screens. Body copy is 15px because the app is read at arm's length and with sweaty hands. The week reads through faint tints and outlines on the kind glyphs, never filled colour fields.",
+    "northStar": "The Midnight Endurance Instrument",
+    "overview": "A phone training app dressed like the face of a sports watch. The canvas is absolute black, content sits on near-black Carbon cards with big round corners, and every number is large, white, and set in confident 600-weight type. Nothing glows, floats, or casts a shadow; separation is by contrast. One blue fill per screen says do this now, green is endurance, orange on ember is hockey, lifting is white, and heart-rate zones keep the Wahoo palette as data. The ride timer floods the screen with the target zone colour.",
     "keyCharacteristics": [
-      "Dark only. Abyss canvas, Carbon cards, Graphite hairlines; no shadows, no gradients.",
-      "Mint is a signal and never text; lifting is achromatic; rides take a muted cyan and hockey a muted amber as faint tints.",
-      "Inter 400/500 only, with positive 0.05em tracking and tabular figures.",
-      "The --md-* role names are kept from the old shell; only their values are Sandclock.",
-      "Signatures: the kind-glyph week strip with today's mint circle, the mint-bordered live card, and the ride timer zone flood."
+      "Dark only, absolute black canvas, no light theme.",
+      "Separation by contrast: black, Carbon, Graphite, Control Charcoal. No shadows, no gradients.",
+      "One blue action per screen; green, orange and zone colours each carry one meaning.",
+      "Sentence-case headings, 600-weight figures, near-tight tracking.",
+      "Pills for controls, 28px corners for containers, 36px selector chips."
     ],
     "rules": [
-      { "name": "The Signal Only Rule", "body": "Mint is a signal: main action fill, active-tab underline, today's circle, live-card border. Never text, never icon colour, never a kind.", "section": "colors" },
-      { "name": "The Kind Tint Rule", "body": "A day kind uses its tint through kind-* helpers (--k, --k-on, --k-c, --k-on-c) as a faint container and outline only. Lifting stays achromatic.", "section": "colors" },
-      { "name": "The Zone Fidelity Rule", "body": "Zone colours belong to heart-rate zones and keep the Wahoo hues so both apps agree. They are never decoration.", "section": "colors" },
-      { "name": "The One Red Rule", "body": "Red appears only for errors and destructive actions.", "section": "colors" },
-      { "name": "The Role Names Rule", "body": "Components read var(--md-*) and var(--s-*); screens carry no raw hex.", "section": "colors" },
-      { "name": "The Tabular Rule", "body": "Any figure that changes or aligns (clock, weight, reps, date) uses tabular numerals.", "section": "typography" },
-      { "name": "The Two Weights Rule", "body": "Inter 400 and 500 only.", "section": "typography" },
-      { "name": "The Hairline Rule", "body": "Separation comes from 1px Graphite borders and Carbon-on-Abyss, never from shadow.", "section": "elevation" }
+      { "name": "The One Blue Rule", "body": "Purchase Blue fills exactly one thing: the screen's main action. If two blue fills are on screen, one of them is wrong.", "section": "colors" },
+      { "name": "The Meaning-Per-Hue Rule", "body": "Green is endurance, orange is hockey, zone colours are zones, red is error. A hue never changes job, and lifting stays white.", "section": "colors" },
+      { "name": "The Contrast Not Shadow Rule", "body": "Depth is stepped surface lightness (black, Carbon, Graphite, Charcoal). Never a shadow, glow, or gradient.", "section": "colors" },
+      { "name": "The Sentence-Case Rule", "body": "Headings and labels are sentence case, white or Steel, never letter-spaced caps.", "section": "typography" },
+      { "name": "The Tabular Figure Rule", "body": "Every changing number uses tabular figures so values do not jitter.", "section": "typography" },
+      { "name": "The Flat Always Rule", "body": "No surface gets a shadow in any state; hover and press change fill or opacity only.", "section": "elevation" }
     ],
     "dos": [
-      "Do reserve Signal Mint for the main action fill, the active-tab 3px underline, today's circle and the live-card border.",
-      "Do colour days by kind with the kind-* helpers, as faint tints and outlines; keep lifting achromatic.",
-      "Do read var(--md-*) and var(--s-*) roles and the --shape-* scale.",
-      "Do keep body at 15px, inputs at 52px and targets at 48px or larger, larger still (64-104px) in workout and ride.",
-      "Do use tabular numerals for every changing figure.",
-      "Do keep zone colours at the Wahoo values."
+      "Do keep Purchase Blue to the single main action on a screen.",
+      "Do use Battery Green for rides and completed work, orange on ember for hockey, and plain white for lifting.",
+      "Do separate surfaces by stepping black, Carbon, Graphite, Control Charcoal.",
+      "Do use 28px cards, 36px chips, and pill buttons and inputs, with 44px minimum and 64px in-set targets.",
+      "Do use Link Blue (#2997ff) for links and focus on black, and keep Alert red (#ff453a) for errors.",
+      "Do use tabular figures for every changing number.",
+      "Do keep the zone palette to zone data and the ride flood."
     ],
     "donts": [
-      "Don't set text or icons in mint, or use mint as a kind colour.",
-      "Don't add shadows or gradients; separate with Graphite hairlines.",
-      "Don't use a second red, a light theme, or any weight above 500.",
-      "Don't use container radii under 12px or pill-shaped buttons; chips and icon buttons are the only pills.",
-      "Don't use zone or kind colours for decoration.",
-      "Don't show the tab bar on workout and ride, or hide it on the tab screens."
+      "Don't add shadows, glows, or gradients to any surface.",
+      "Don't use blue as decoration, as a selected-chip colour, or on a second button in the same view.",
+      "Don't introduce a light theme.",
+      "Don't reuse green, orange, or zone colours for anything that is not their meaning.",
+      "Don't set headings in letter-spaced caps; use sentence case.",
+      "Don't make tap targets smaller than 44px, or in-set actions smaller than 64px."
     ]
   }
 }

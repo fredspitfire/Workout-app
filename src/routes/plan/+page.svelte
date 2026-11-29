@@ -232,7 +232,6 @@
 	}
 	.wd {
 		color: var(--md-on-surface-variant);
-		text-transform: uppercase;
 	}
 	.dn {
 		display: grid;
@@ -242,11 +241,11 @@
 		border-radius: var(--shape-full);
 	}
 	.today .dn {
-		background: var(--md-primary);
-		color: var(--md-on-primary);
+		background: var(--c-ink);
+		color: var(--c-bg);
 	}
 	.today .wd {
-		color: var(--s-chalk);
+		color: var(--c-ink);
 		font-weight: 500;
 	}
 	.past .date,
@@ -266,9 +265,8 @@
 		align-items: center;
 		gap: 12px;
 		min-height: 48px;
-		padding: 4px 12px 4px 4px;
-		border-radius: 12px;
-		border: 1px solid color-mix(in srgb, var(--k) 25%, var(--s-graphite));
+		padding: 6px 16px 6px 6px;
+		border-radius: var(--shape-lg);
 		background: var(--k-c);
 		color: var(--k-on-c);
 		text-decoration: none;
@@ -280,7 +278,7 @@
 	}
 	.item.kind-busy {
 		background: transparent;
-		border: 1px dashed var(--s-grey-3);
+		border: 1px dashed var(--c-line-2);
 		color: var(--md-on-surface);
 	}
 	a.item[href] {
@@ -309,7 +307,7 @@
 		width: 40px;
 		height: 40px;
 		flex: 0 0 auto;
-		border-radius: var(--shape-sm);
+		border-radius: 50%;
 		color: var(--k);
 	}
 	.kind-busy .glyph {
@@ -338,10 +336,10 @@
 		align-items: flex-start;
 		margin: 12px var(--gutter) 0;
 		padding: 12px 16px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		background: var(--s-carbon);
-		color: var(--s-ash);
+		border-radius: var(--shape-lg);
+		border: 1px solid var(--c-line);
+		background: var(--c-card);
+		color: var(--c-muted);
 	}
 
 	/* games */
@@ -351,7 +349,7 @@
 		width: 40px;
 		height: 40px;
 		border-radius: var(--shape-full);
-		border: 1px solid color-mix(in srgb, var(--k) 40%, var(--s-graphite));
+		background: var(--k-c);
 		color: var(--k);
 	}
 	.list .list-item {
@@ -371,7 +369,7 @@
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);
 		gap: 3px;
-		border-radius: var(--shape-md);
+		border-radius: var(--shape-lg);
 		overflow: hidden;
 	}
 	.seg {
@@ -405,9 +403,9 @@
 	.suggest {
 		margin: 12px var(--gutter) 0;
 		padding: 16px 16px 8px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		background: var(--s-carbon);
+		border-radius: var(--shape-lg);
+		border: 1px solid var(--c-line);
+		background: var(--c-card);
 	}
 	.suggest p {
 		display: flex;
@@ -454,7 +452,7 @@
 	}
 	.phases li.past + li::before,
 	.phases li.past + li.on::before {
-		background: var(--s-grey-1);
+		background: var(--c-ink-2);
 	}
 	.dot {
 		position: relative;
@@ -469,13 +467,13 @@
 		font-weight: 500;
 	}
 	.phases li.past .dot {
-		background: var(--s-grey-1);
-		color: var(--s-abyss);
+		background: var(--c-ink-2);
+		color: var(--c-bg);
 	}
 	.phases li.on .dot {
-		background: var(--s-abyss);
-		color: var(--s-chalk);
-		outline: 1px solid var(--s-mint);
+		background: var(--c-bg);
+		color: var(--c-ink);
+		outline: 2px solid var(--c-ink);
 	}
 	.plabel {
 		font-size: 11px;
@@ -518,10 +516,10 @@
 		place-items: center;
 		width: 56px;
 		height: 56px;
-		border: 1px solid var(--s-grey-3);
+		border: none;
 		border-radius: var(--shape-btn);
-		background: var(--s-abyss);
-		color: var(--s-chalk);
+		background: var(--c-control);
+		color: var(--c-ink);
 		cursor: pointer;
 	}
 </style>

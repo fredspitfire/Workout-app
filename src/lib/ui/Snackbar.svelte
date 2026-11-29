@@ -48,10 +48,9 @@
 		gap: 8px;
 		min-height: 48px;
 		padding: 6px 8px 6px 16px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		background: var(--s-carbon);
-		color: var(--s-chalk);
+		border-radius: var(--shape-lg);
+		background: var(--c-raised);
+		color: var(--c-ink);
 		animation: snack-in 0.3s var(--ease-emph-decel);
 	}
 	.snackbar.withNav {
@@ -62,8 +61,7 @@
 		padding: 8px 0;
 	}
 	.snackbar.error {
-		border-color: var(--s-alert);
-		color: var(--s-alert);
+		color: var(--c-alert);
 	}
 	.dismiss {
 		flex: 0 0 auto;

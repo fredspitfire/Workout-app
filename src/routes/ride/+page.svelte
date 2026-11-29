@@ -199,6 +199,10 @@
 
 <main>
 	{#if phase === 'ready'}
+		<div class="totalfig">
+			<p class="display-m num">{mmss(total)}</p>
+			<p class="body-m variant">{steps.length} step{steps.length === 1 ? '' : 's'} · {data.rx.targetLabel}</p>
+		</div>
 		<ol class="plan">
 			{#each steps as s}
 				<li>
@@ -250,7 +254,8 @@
 	main {
 		max-width: 640px;
 		margin: 0 auto;
-		padding: 8px var(--gutter) 32px;
+		padding: 8px var(--gutter) 24px;
+		min-height: calc(100dvh - 72px - env(safe-area-inset-top));
 		display: flex;
 		flex-direction: column;
 		gap: 20px;
@@ -262,9 +267,8 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		background: var(--s-carbon);
+		border-radius: var(--shape-lg);
+		background: var(--c-card);
 	}
 	.plan li {
 		display: flex;
@@ -309,6 +313,17 @@
 		display: flex;
 		flex-direction: column;
 		gap: 12px;
+		margin-top: auto;
+		padding-bottom: 8px;
+	}
+	.totalfig {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		padding: 4px 4px 0;
+	}
+	.totalfig .display-m {
+		color: var(--c-metric);
 	}
 	.gobtn {
 		min-height: 64px;
@@ -346,19 +361,19 @@
 	.steplabel {
 		font-size: 32px;
 		line-height: 40px;
-		font-weight: 500;
+		font-weight: 600;
 	}
 	.clock {
 		font-size: min(34vw, 168px);
 		line-height: 1;
-		font-weight: 500;
-		letter-spacing: 0;
+		font-weight: 600;
+		letter-spacing: -0.01em;
 		font-variation-settings: 'wdth' 110;
 	}
 	.tgt {
 		font-size: min(7vw, 30px);
 		line-height: 1.2;
-		font-weight: 500;
+		font-weight: 600;
 		white-space: nowrap;
 	}
 	.next {
@@ -423,9 +438,8 @@
 		flex-direction: column;
 		gap: 16px;
 		padding: 20px;
-		border-radius: 12px;
-		border: 1px solid var(--s-graphite);
-		background: var(--s-carbon);
+		border-radius: var(--shape-lg);
+		background: var(--c-card);
 	}
 	.center {
 		display: flex;
