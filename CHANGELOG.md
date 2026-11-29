@@ -3,6 +3,13 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.3.2 — 2026-11-28
+
+- Wahoo redirect now defaults to `https://localhost/wahoo/callback` (Wahoo only
+  accepts https), so the `wahoo_redirect_uri` option can stay blank. After
+  approving on Wahoo, paste the address the browser lands on into setup; the
+  setup page now says so.
+
 ## 1.3.1 — 2026-11-28
 
 - Fix: add-on updates kept running old code (Docker reused its cached clone).

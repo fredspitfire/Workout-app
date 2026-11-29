@@ -254,7 +254,13 @@
 				client id and secret in the add-on’s options and restart it.
 			</p>
 		{:else if !data.wahoo.connected}
-			<p class="hint">Connect once and the app imports each ride you record in the Wahoo app, with its heart-rate data.</p>
+			<p class="hint">
+				Connect once and the app imports each ride you record in the Wahoo app, with its heart-rate data.
+				{#if data.wahoo.needsPaste}
+					After you approve on Wahoo, the browser lands on a page that won’t load — that’s expected. Copy its whole
+					address (it contains <code>code=</code>) and paste it below.
+				{/if}
+			</p>
 			<a class="btnlink" href="/wahoo/connect">Connect Wahoo</a>
 			<form method="POST" action="?/wahooCode" class="inline">
 				<input type="text" name="code" placeholder="…or paste the code / redirect URL" autocomplete="off" />

@@ -4,7 +4,7 @@ import { db, schema } from '$lib/server/db';
 import type { Goal } from '$lib/engine';
 import { haAvailable, listCalendars, listNotifyTargets, type HaCalendar } from '$lib/server/ha/client';
 import { runCalendarSync, runWahooSync } from '$lib/server/jobs';
-import { wahooConfigured, loadTokens, exchangeCode, forgetTokens, redirectUri } from '$lib/server/wahoo/client';
+import { wahooConfigured, loadTokens, exchangeCode, forgetTokens, redirectUri, redirectNeedsPaste } from '$lib/server/wahoo/client';
 import { wahooImportedCount } from '$lib/server/wahoo/sync';
 import { sendTestNotification } from '$lib/server/notify/service';
 import type { PageServerLoad, Actions } from './$types';
@@ -50,6 +50,7 @@ export const load: PageServerLoad = async () => {
 		configured: wahooConfigured(),
 		connected: Boolean(await loadTokens()),
 		redirectUri: redirectUri(),
+		needsPaste: redirectNeedsPaste(),
 		imported: await wahooImportedCount(db)
 	};
 	return { profile: profile ?? null, commitments, equipment, ha, calendars, notifyTargets, haError, busyCalendars, wahoo };

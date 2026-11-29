@@ -27,13 +27,24 @@ export function wahooConfigured(): boolean {
 
 const tokenFile = () => env.WAHOO_TOKEN_FILE || './data/wahoo-tokens.json';
 
+/** Wahoo only accepts https redirects; this one never loads, so the code is pasted into setup. */
+export const PASTE_REDIRECT_URI = 'https://localhost/wahoo/callback';
+
+const origin = () => (env.ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
+
 /**
- * Must match the redirect URI registered on the Wahoo app exactly. Defaults to
- * this app's own callback; WAHOO_REDIRECT_URI overrides it (e.g. when Wahoo only
- * accepts https — then the code is pasted into setup by hand).
+ * Must match the redirect URI registered on the Wahoo app exactly.
+ * WAHOO_REDIRECT_URI overrides; otherwise the app's own callback when it's served
+ * over https, else PASTE_REDIRECT_URI (the usual case on a home network).
  */
 export function redirectUri(): string {
-	return env.WAHOO_REDIRECT_URI || `${(env.ORIGIN || 'http://localhost:5173').replace(/\/+$/, '')}/wahoo/callback`;
+	if (env.WAHOO_REDIRECT_URI) return env.WAHOO_REDIRECT_URI;
+	return origin().startsWith('https://') ? `${origin()}/wahoo/callback` : PASTE_REDIRECT_URI;
+}
+
+/** True when Wahoo can't send the browser back to this app, so the code is pasted by hand. */
+export function redirectNeedsPaste(): boolean {
+	return !redirectUri().startsWith(`${origin()}/`);
 }
 
 export function authorizeUrl(state: string): string {
