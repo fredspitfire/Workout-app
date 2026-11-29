@@ -1,73 +1,51 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import AppBar from '$lib/ui/AppBar.svelte';
+	import Icon from '$lib/ui/Icon.svelte';
 
 	const isServer = $derived(page.status >= 500);
-	const heading = $derived(
-		page.status === 404 ? 'Not found' : isServer ? 'Something broke' : 'That didn’t work'
-	);
+	const heading = $derived(page.status === 404 ? 'Page not found' : isServer ? 'Something broke' : 'That didn’t work');
 </script>
 
+<svelte:head><title>{heading} · Coach</title></svelte:head>
+
+<AppBar title="Coach" />
+
 <main>
-	<section class="card">
-		<span class="code">{page.status}</span>
-		<h1>{heading}</h1>
-		<p class="msg">{page.error?.message ?? 'Unexpected error.'}</p>
-		{#if page.error?.id}
-			<p class="ref">Reference: <code>{page.error.id}</code></p>
-		{/if}
-		<a class="primary big" href="/">Back to Today</a>
-	</section>
+	<span class="icon"><Icon name="error" size={36} /></span>
+	<h2 class="headline-s">{heading}</h2>
+	<p class="body-l variant">{page.error?.message ?? 'Unexpected error.'}</p>
+	{#if page.error?.id}<p class="body-s variant">Reference <code>{page.error.id}</code> · error {page.status}</p>{/if}
+	<a class="btn filled large" href="/">Back to Today</a>
 </main>
 
 <style>
 	main {
-		max-width: 640px;
+		max-width: 480px;
 		margin: 0 auto;
-		padding: 40px 16px;
-	}
-	.card {
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		padding: 28px 20px;
+		padding: 48px var(--gutter);
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
 		text-align: center;
 	}
-	.code {
-		display: inline-block;
-		font-size: 13px;
-		font-weight: 700;
-		color: var(--danger);
-		background: color-mix(in srgb, var(--danger) 16%, var(--surface));
-		border: 1px solid var(--danger);
-		border-radius: 999px;
-		padding: 4px 12px;
-		margin-bottom: 14px;
+	.icon {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		margin-bottom: 8px;
+		border-radius: var(--shape-full);
+		background: var(--md-error-container);
+		color: var(--md-on-error-container);
 	}
-	h1 {
-		font-size: 24px;
+	.btn {
+		margin-top: 16px;
 	}
-	.msg {
-		color: var(--muted);
-		line-height: 1.5;
-		margin: 10px 0 0;
-	}
-	.ref {
-		color: var(--muted);
-		font-size: 13px;
-		margin: 8px 0 0;
-	}
-	.ref code {
-		color: var(--text);
-		font-variant-numeric: tabular-nums;
-	}
-	.big {
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: 52px;
-		padding: 0 24px;
-		margin-top: 22px;
-		text-decoration: none;
-		border-radius: 12px;
+	code {
+		padding: 1px 4px;
+		border-radius: var(--shape-xs);
+		background: var(--md-surface-container-high);
 	}
 </style>

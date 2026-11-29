@@ -2,6 +2,11 @@
 	import { onDestroy } from 'svelte';
 	import { enhance } from '$app/forms';
 	import { generateRamp, nextRampWeight, intraSessionAdjust } from '$lib/engine';
+	import AppBar from '$lib/ui/AppBar.svelte';
+	import Icon from '$lib/ui/Icon.svelte';
+	import Sheet from '$lib/ui/Sheet.svelte';
+
+	let finishSheet = $state<Sheet>();
 
 	let { data, form } = $props();
 	const exercises = data.exercises;
@@ -63,13 +68,17 @@
 			if (rest === 0) clearInterval(restTimer);
 		}, 1000);
 	}
+	function skipRest() {
+		clearInterval(restTimer);
+		rest = 0;
+	}
 	onDestroy(() => clearInterval(restTimer));
 	const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 	// Previous-sessions history for the current exercise.
 	let showHistory = $state(false);
 	function dayName(date: string) {
-		return new Date(date + 'T00:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+		return new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 	}
 	const histCompact = (sets: { weight: number; reps: number }[]) =>
 		sets.map((s) => `${s.weight}×${s.reps}`).join(', ');
@@ -82,6 +91,7 @@
 		if (!Number.isFinite(w) || !Number.isFinite(r) || r < 0) return;
 
 		log[i].done = [...log[i].done, { weight: w, reps: r }];
+		navigator.vibrate?.(25); // haptic tick, like a native stepper
 		if (ex.type === 'straight') {
 			const adj = intraSessionAdjust(log[i].straightWeight, log[i].done, { min: ex.repMin, max: ex.repMax }, { increment: ex.increment, stallLimit: 2 });
 			if (adj !== null) log[i].straightWeight = adj;
@@ -133,341 +143,387 @@
 	const st = $derived(log[view]);
 </script>
 
-<main>
-	<header>
-		<a class="back" href="/">‹ Today</a>
-		<span class="count">{view + 1} / {n}</span>
-	</header>
-	{#each data.notes as note}<p class="adjnote">{note}</p>{/each}
+<svelte:head><title>{data.session.template ?? 'Workout'} · Coach</title></svelte:head>
 
-	<div class="dots">
-		{#each exercises as _, i}
-			<button class="dot" class:active={i === view} class:done={log[i].complete} aria-label={`exercise ${i + 1}`} onclick={() => goTo(i)}></button>
+<AppBar title={data.session.template ?? 'Workout'} subtitle="Exercise {view + 1} of {n}" nav="/" navIcon="close" navLabel="Close workout" />
+
+<main>
+	<div class="progress" role="tablist" aria-label="Exercises">
+		{#each exercises as e, i}
+			<button
+				class="seg"
+				class:active={i === view}
+				class:done={log[i].complete}
+				role="tab"
+				aria-selected={i === view}
+				aria-label={`${e.name}${log[i].complete ? ', done' : ''}`}
+				onclick={() => goTo(i)}
+			></button>
 		{/each}
 	</div>
 
+	{#each data.notes as note}<p class="adjnote body-m"><Icon name="info" size={20} />{note}</p>{/each}
+
 	<section
-		class="card"
-		style="transform: translateX({dragX}px); transition: {dragging ? 'none' : 'transform 0.25s ease'};"
+		class="excard"
+		style="transform: translateX({dragX}px); transition: {dragging ? 'none' : 'transform 0.3s var(--ease-emph-decel)'};"
 		ontouchstart={onTouchStart}
 		ontouchmove={onTouchMove}
 		ontouchend={onTouchEnd}
 	>
 		<div class="ex-head">
-			<h2>{ex.name}{#if st.complete}<span class="check"> ✓</span>{/if}</h2>
-			<span class="target">
-				{#if ex.type === 'ramp'}ramp · {ex.repMax} reps{:else}{ex.sets} × {ex.repMin}–{ex.repMax}{/if} · rest {fmt(ex.restSeconds)}
-			</span>
+			<h2 class="headline-s">{ex.name}</h2>
+			<p class="body-m variant">
+				{#if ex.type === 'ramp'}Ramp to a top set of {ex.repMax}{:else}{ex.sets} × {ex.repMin}–{ex.repMax}{/if} · rest {fmt(ex.restSeconds)}
+			</p>
 		</div>
 
 		{#if st.done.length > 0}
-			<div class="chips">
-				{#each st.done as s}
-					<span class="set logged" class:miss={s.reps < ex.repMin}>{s.weight}<small>×{s.reps}</small></span>
+			<div class="logged">
+				{#each st.done as s, k}
+					<span class="setchip num" class:miss={s.reps < ex.repMin}><span class="label-m">{k + 1}</span>{s.weight} × {s.reps}</span>
 				{/each}
 			</div>
 		{/if}
 
 		{#if !st.complete}
 			<div class="entry">
-				<div class="field">
-					<span class="lbl">Weight</span>
-					<div class="stepper">
-						<button type="button" onclick={() => adjustWeight(-(ex.increment || 5))}>−</button>
-						<input type="number" inputmode="decimal" bind:value={inputWeight} />
-						<button type="button" onclick={() => adjustWeight(ex.increment || 5)}>+</button>
+				<div class="stepper">
+					<span class="lbl label-l">Weight <span class="variant">lb</span></span>
+					<div class="row">
+						<button type="button" class="round" aria-label="Less weight" onclick={() => adjustWeight(-(ex.increment || 5))}><Icon name="minus" size={28} /></button>
+						<input class="num" type="number" inputmode="decimal" aria-label="Weight" bind:value={inputWeight} />
+						<button type="button" class="round" aria-label="More weight" onclick={() => adjustWeight(ex.increment || 5)}><Icon name="add" size={28} /></button>
 					</div>
 				</div>
-				<div class="field">
-					<span class="lbl">Reps <em>(target {ex.repMax})</em></span>
-					<div class="stepper">
-						<button type="button" onclick={() => adjustReps(-1)}>−</button>
-						<input type="number" inputmode="numeric" bind:value={inputReps} />
-						<button type="button" onclick={() => adjustReps(1)}>+</button>
+				<div class="stepper">
+					<span class="lbl label-l">Reps <span class="variant">target {ex.repMax}</span></span>
+					<div class="row">
+						<button type="button" class="round" aria-label="One less rep" onclick={() => adjustReps(-1)}><Icon name="minus" size={28} /></button>
+						<input class="num" type="number" inputmode="numeric" aria-label="Reps" bind:value={inputReps} />
+						<button type="button" class="round" aria-label="One more rep" onclick={() => adjustReps(1)}><Icon name="add" size={28} /></button>
 					</div>
 				</div>
-				<button type="button" class="primary log" onclick={logSet}>Log set {st.done.length + 1}</button>
+				<button type="button" class="btn filled large block logbtn" onclick={logSet}><Icon name="check" />Log set {st.done.length + 1} of {totalSets[view]}</button>
 				{#if ex.type === 'ramp'}
-					<p class="hint">Hit {ex.repMax}? Next set climbs. Miss it and the weight holds.</p>
+					<p class="body-s variant center">Hit {ex.repMax} and the next set climbs. Miss it and the weight holds.</p>
 				{/if}
 			</div>
 		{:else}
-			<p class="donenote">Done. Swipe or tap ❯ for the next exercise.</p>
+			<p class="donenote title-m"><Icon name="check_circle" />Done. Swipe for the next exercise.</p>
 		{/if}
 
-		<button type="button" class="prevbtn" onclick={() => (showHistory = !showHistory)}>
-			{showHistory ? 'Hide' : 'Previous'} sessions
+		<button type="button" class="btn text prevbtn" onclick={() => (showHistory = !showHistory)} aria-expanded={showHistory}>
+			{showHistory ? 'Hide previous sessions' : 'Previous sessions'}
 		</button>
 		{#if showHistory}
-			<div class="histlist">
+			<ul class="list histlist">
 				{#each data.history[ex.exerciseId] ?? [] as h}
-					<div class="histrow"><span class="hd">{dayName(h.date)}</span><span class="hs">{histCompact(h.sets)}</span></div>
+					<li class="histrow"><span class="body-m variant">{dayName(h.date)}</span><span class="body-m num">{histCompact(h.sets)}</span></li>
+				{:else}
+					<li class="body-m variant center">No previous logs for this lift.</li>
 				{/each}
-				{#if !(data.history[ex.exerciseId]?.length)}<p class="muted">No previous logs for this lift.</p>{/if}
-			</div>
+			</ul>
 		{/if}
 	</section>
 
-	<div class="nav">
-		<button type="button" class="navbtn" onclick={() => goTo(view - 1)} disabled={view === 0}>❮ Prev</button>
-		<button type="button" class="navbtn" onclick={() => goTo(view + 1)} disabled={view === n - 1}>Next ❯</button>
+	<div class="navrow">
+		<button type="button" class="btn outlined with-icon" onclick={() => goTo(view - 1)} disabled={view === 0}><Icon name="chevron_left" size={20} />Previous</button>
+		<button type="button" class="btn outlined" onclick={() => goTo(view + 1)} disabled={view === n - 1}>Next<Icon name="chevron" size={20} /></button>
 	</div>
 
-	{#if rest > 0}
-		<div class="rest">Rest {fmt(rest)}</div>
+	{#if form?.error}<p class="errbanner body-m" role="alert">{form.error}</p>{/if}
+	{#if allDone}
+		<form method="POST" action="?/finish" use:enhance>
+			<input type="hidden" name="payload" value={payload} />
+			<button type="submit" class="btn filled large block with-icon"><Icon name="check_circle" />Finish workout</button>
+		</form>
+	{:else}
+		<button type="button" class="btn text endearly" onclick={() => finishSheet?.open()}>Finish early</button>
 	{/if}
-
-	{#if form?.error}<p class="errbanner" role="alert">{form.error}</p>{/if}
-	<form method="POST" action="?/finish" use:enhance>
-		<input type="hidden" name="payload" value={payload} />
-		<button type="submit" class="primary finish" class:ready={allDone}>
-			{allDone ? 'Finish workout ✓' : 'Finish early'}
-		</button>
-	</form>
 </main>
+
+<Sheet bind:this={finishSheet} title="Finish early?">
+	<form method="POST" action="?/finish" use:enhance class="finishform">
+		<input type="hidden" name="payload" value={payload} />
+		<p class="body-l">
+			{log.filter((l) => l.done.length > 0).length} of {n} exercises have sets logged. What you logged is saved and the
+			rest is skipped.
+		</p>
+		<div class="finishacts">
+			<button class="btn text" type="button" onclick={() => finishSheet?.close()}>Keep going</button>
+			<button class="btn filled" type="submit">Finish now</button>
+		</div>
+	</form>
+</Sheet>
+
+{#if rest > 0}
+	<div class="rest" role="timer" aria-live="off">
+		<Icon name="timer" size={20} />
+		<span class="title-m num">Rest {fmt(rest)}</span>
+		<button class="btn text skiprest" type="button" onclick={skipRest}>Skip</button>
+	</div>
+{/if}
 
 <style>
 	main {
 		max-width: 640px;
 		margin: 0 auto;
-		padding: 16px 16px 120px;
+		padding: 4px var(--gutter) 120px;
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 16px;
 		overflow-x: hidden;
 	}
-	header {
+	.progress {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
+		gap: 4px;
 	}
-	.back {
-		color: var(--accent-2);
-		text-decoration: none;
-		font-size: 15px;
-	}
-	.count {
-		color: var(--muted);
-		font-variant-numeric: tabular-nums;
-	}
-	.dots {
-		display: flex;
-		gap: 8px;
-		justify-content: center;
-		flex-wrap: wrap;
-	}
-	.dot {
-		width: 22px;
-		height: 10px;
-		min-height: 10px;
+	.seg {
+		flex: 1;
+		height: 24px;
 		padding: 0;
-		border-radius: 999px;
-		border: 1px solid var(--border);
-		background: var(--surface-2);
+		border: none;
+		background: none;
+		cursor: pointer;
+		position: relative;
 	}
-	.dot.done {
-		background: var(--success);
-		border-color: var(--success);
+	.seg::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		right: 0;
+		top: 10px;
+		height: 4px;
+		border-radius: var(--shape-full);
+		background: var(--md-surface-container-highest);
+		transition: background-color 0.2s;
 	}
-	.dot.active {
-		border-color: var(--accent);
-		background: var(--accent);
+	.seg.done::before {
+		background: var(--md-primary);
 	}
-	.card {
-		background: var(--surface);
-		border: 1px solid var(--accent);
-		border-radius: var(--radius);
-		padding: 18px;
-		min-height: 220px;
+	.seg.active::before {
+		background: var(--md-primary);
+		top: 8px;
+		height: 8px;
+	}
+	.adjnote {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+		padding: 12px 16px;
+		border-radius: var(--shape-md);
+		background: var(--md-secondary-container);
+		color: var(--md-on-secondary-container);
+	}
+	.excard {
+		--field-bg: var(--md-surface-container-low);
+		background: var(--md-surface-container-low);
+		border-radius: var(--shape-xl);
+		padding: 20px;
 		touch-action: pan-y;
 		will-change: transform;
 	}
 	.ex-head {
 		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 12px;
+		flex-direction: column;
+		gap: 4px;
 	}
-	h2 {
-		font-size: 20px;
-		font-weight: 600;
-	}
-	.check {
-		color: var(--success);
-	}
-	.target {
-		color: var(--muted);
-		font-size: 13px;
-		text-align: right;
-	}
-	.chips {
+	.logged {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 8px;
-		margin-top: 14px;
+		margin-top: 16px;
 	}
-	.set {
-		background: var(--surface-2);
-		border: 1px solid var(--border);
-		border-radius: 10px;
-		padding: 8px 10px;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
-	}
-	.set small {
-		color: var(--muted);
+	.setchip {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 36px;
+		padding: 0 12px 0 6px;
+		border-radius: var(--shape-sm);
+		background: var(--md-primary-container);
+		color: var(--md-on-primary-container);
+		font-size: 16px;
 		font-weight: 500;
-		margin-left: 2px;
 	}
-	.set.logged {
-		border-color: var(--success);
+	.setchip .label-m {
+		display: grid;
+		place-items: center;
+		width: 24px;
+		height: 24px;
+		border-radius: var(--shape-full);
+		background: var(--md-primary);
+		color: var(--md-on-primary);
 	}
-	.set.miss {
-		border-color: var(--warning);
-		color: var(--warning);
+	.setchip.miss {
+		background: var(--md-tertiary-container);
+		color: var(--md-on-tertiary-container);
+	}
+	.setchip.miss .label-m {
+		background: var(--md-tertiary);
+		color: var(--md-on-tertiary);
 	}
 	.entry {
-		margin-top: 18px;
+		margin-top: 20px;
 		display: flex;
 		flex-direction: column;
+		gap: 16px;
+	}
+	.stepper .lbl {
+		display: block;
+		margin-bottom: 8px;
+	}
+	.stepper .row {
+		display: flex;
+		align-items: center;
 		gap: 12px;
 	}
-	.field {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-	.lbl {
-		font-size: 13px;
-		color: var(--muted);
-	}
-	.lbl em {
-		font-style: normal;
-		opacity: 0.7;
-	}
-	.stepper {
-		display: flex;
-		gap: 8px;
-	}
-	.stepper button {
-		width: 60px;
-		height: 60px;
-		font-size: 26px;
+	.round {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 64px;
+		height: 64px;
 		flex: 0 0 auto;
+		border: none;
+		border-radius: var(--shape-lg);
+		background: var(--md-secondary-container);
+		color: var(--md-on-secondary-container);
+		cursor: pointer;
+		isolation: isolate;
+		overflow: hidden;
+		transition: border-radius 0.2s var(--ease-std);
+	}
+	.round::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		background: currentColor;
+		opacity: 0;
+		z-index: -1;
+	}
+	.round:active {
+		border-radius: var(--shape-md);
+	}
+	.round:active::after {
+		opacity: 0.12;
 	}
 	.stepper input {
 		flex: 1;
 		min-width: 0;
-		height: 60px;
+		height: 64px;
+		border: none;
+		border-bottom: 2px solid var(--md-outline-variant);
+		border-radius: var(--shape-xs) var(--shape-xs) 0 0;
+		background: var(--md-surface-container-highest);
+		color: var(--md-on-surface);
 		text-align: center;
-		font-size: 24px;
-		font-weight: 700;
-		background: var(--surface-2);
-		border: 1px solid var(--border);
-		border-radius: 12px;
-		color: var(--text);
-		font-variant-numeric: tabular-nums;
+		font-size: 36px;
+		line-height: 44px;
+		font-weight: 500;
+		outline: none;
+		-moz-appearance: textfield;
+		appearance: textfield;
 	}
-	.log {
-		height: 56px;
-		font-size: 17px;
+	.stepper input::-webkit-inner-spin-button,
+	.stepper input::-webkit-outer-spin-button {
+		-webkit-appearance: none;
 	}
-	.hint,
+	.stepper input:focus {
+		border-bottom-color: var(--md-primary);
+	}
+	.logbtn {
+		min-height: 64px;
+		font-size: 18px;
+		border-radius: var(--shape-lg);
+	}
+	.center {
+		text-align: center;
+	}
 	.donenote {
-		color: var(--muted);
-		font-size: 13px;
-		text-align: center;
-		margin: 4px 0 0;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		margin-top: 20px;
+		min-height: 64px;
+		border-radius: var(--shape-lg);
+		background: var(--md-primary-container);
+		color: var(--md-on-primary-container);
 	}
 	.prevbtn {
-		margin-top: 14px;
-		width: 100%;
-		height: 44px;
-		background: transparent;
-		border-color: var(--border);
-		color: var(--accent-2);
-		font-size: 14px;
+		margin: 12px auto 0;
+		display: flex;
 	}
 	.histlist {
-		margin-top: 10px;
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+		gap: 4px;
+		margin-top: 8px;
 	}
 	.histrow {
 		display: flex;
 		justify-content: space-between;
 		gap: 12px;
-		font-size: 13px;
-		padding: 8px 10px;
-		background: var(--surface-2);
-		border-radius: 8px;
+		padding: 10px 12px;
+		border-radius: var(--shape-sm);
+		background: var(--md-surface-container);
 	}
-	.hd {
-		color: var(--muted);
-		flex: 0 0 auto;
-	}
-	.hs {
-		font-variant-numeric: tabular-nums;
+	.histrow .num {
 		text-align: right;
 	}
-	.muted {
-		color: var(--muted);
-		font-size: 13px;
-		text-align: center;
+	.navrow {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 8px;
 	}
-	.nav {
-		display: flex;
-		gap: 10px;
-	}
-	.navbtn {
-		flex: 1;
-		height: 48px;
-	}
-	.navbtn:disabled {
-		opacity: 0.4;
-	}
-	.rest {
-		position: sticky;
-		bottom: 84px;
-		align-self: center;
-		background: var(--surface-2);
-		border: 1px solid var(--accent);
-		color: var(--accent-2);
-		padding: 8px 18px;
-		border-radius: 999px;
-		font-weight: 600;
-		font-variant-numeric: tabular-nums;
+	.navrow .btn {
+		min-height: 48px;
 	}
 	.errbanner {
-		margin: 0;
-		padding: 12px 14px;
-		border-radius: 10px;
-		background: color-mix(in srgb, var(--danger) 16%, var(--surface));
-		border: 1px solid var(--danger);
-		color: var(--text);
-		font-size: 14px;
-		text-align: center;
+		padding: 12px 16px;
+		border-radius: var(--shape-md);
+		background: var(--md-error-container);
+		color: var(--md-on-error-container);
 	}
-	.finish {
-		height: 56px;
-		font-size: 17px;
-		background: var(--surface-2);
-		border-color: var(--border);
-		color: var(--text);
+	.endearly {
+		align-self: center;
 	}
-	.finish.ready {
-		background: var(--success);
-		border-color: var(--success);
-		color: #06210f;
-		font-weight: 700;
+	.finishform {
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		padding-top: 8px;
 	}
-	.adjnote {
-		margin: 0 0 10px;
-		padding: 8px 12px;
-		border-radius: 10px;
-		background: color-mix(in srgb, var(--accent) 12%, var(--surface));
-		border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
-		font-size: 13px;
+	.finishacts {
+		display: flex;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+	.rest {
+		position: fixed;
+		left: 50%;
+		bottom: calc(96px + env(safe-area-inset-bottom));
+		transform: translateX(-50%);
+		z-index: 30;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		padding: 4px 4px 4px 16px;
+		border-radius: var(--shape-full);
+		background: var(--md-inverse-surface);
+		color: var(--md-inverse-on-surface);
+		box-shadow: 0 3px 6px var(--md-shadow);
+		animation: rest-in 0.3s var(--ease-emph-decel);
+	}
+	.skiprest {
+		color: var(--md-inverse-primary);
+	}
+	@keyframes rest-in {
+		from {
+			opacity: 0;
+			transform: translate(-50%, 12px);
+		}
 	}
 </style>

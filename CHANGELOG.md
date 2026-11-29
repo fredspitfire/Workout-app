@@ -3,6 +3,25 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.4.0 — 2026-11-29
+
+- **New look: a native-feeling Material You app.** Bottom tabs (Today · Plan ·
+  History · Setup), a top app bar, bottom sheets for forms and snackbars for
+  confirmations. It follows the phone's light or dark theme, with a fade between tabs.
+- Each kind of day has its own colour everywhere: lifting is blue, rides teal,
+  hockey orange. Today opens with a 7-day week strip, the check-in chips and
+  tonight's session. The day's main action ("Start workout" / "Start ride") is
+  the floating button.
+- **Plan tab** (new): the week's agenda, games (add one from a sheet),
+  heart-rate zones and the block's phase stepper.
+- Heart-rate zones use the Wahoo app's colours. The ride timer fills the screen
+  with the current target zone's colour and shows the next step's zone.
+- History groups by day, and imported JEFIT cardio shows as rides (minutes)
+  instead of 0×N sets.
+- Setup saves each change on its own, like Android settings.
+- Workout: bigger steppers, a haptic tick on each logged set, and "Finish
+  early" asks first.
+
 ## 1.3.2 — 2026-11-28
 
 - Wahoo redirect now defaults to `https://localhost/wahoo/callback` (Wahoo only

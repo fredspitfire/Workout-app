@@ -1,65 +1,96 @@
 <script lang="ts">
+	import AppBar from '$lib/ui/AppBar.svelte';
+	import Icon from '$lib/ui/Icon.svelte';
+
 	let { data } = $props();
 
-	function dayName(date: string) {
-		return new Date(date + 'T00:00:00').toLocaleDateString(undefined, {
-			weekday: 'short',
-			year: 'numeric',
-			month: 'short',
-			day: 'numeric'
-		});
-	}
+	const PAGE = 10;
+	let shown = $state(PAGE);
+
+	const dayName = (date: string) =>
+		new Date(date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 	const compact = (sets: { weight: number; reps: number }[]) =>
-		sets.map((s) => `${s.weight}×${s.reps}`).join(', ');
+		sets.map((s) => (s.weight ? `${s.weight}×${s.reps}` : `${s.reps}`)).join(' · ');
 	const rideName: Record<string, string> = {
 		z2: 'Zone 2 ride',
 		intervals: 'Intervals',
 		shift: 'Shift intervals',
 		lthr_test: 'Zone test',
-		other: 'Workout'
+		other: 'Ride'
 	};
-	const rideDetail = (r: (typeof data.days)[number]['rides'][number]) =>
+	type Day = (typeof data.days)[number];
+	const rideDetail = (r: Day['rides'][number]) =>
 		[
 			`${r.minutes} min`,
-			r.avgHr ? `avg ${r.avgHr}` : null,
-			r.maxHr ? `max ${r.maxHr}` : null,
+			r.avgHr ? `avg ${r.avgHr} bpm` : null,
 			r.drift !== null && r.drift !== undefined ? `drift ${r.drift}%` : null,
 			r.rpe ? `RPE ${r.rpe}` : null,
-			r.zones ? `Z2 ${Math.round((r.zones.z2 ?? 0) / 60)} min` : null
+			r.zones ? `${Math.round((r.zones.z2 ?? 0) / 60)} min in Z2` : null
 		]
 			.filter(Boolean)
 			.join(' · ');
+	const imported = (d: Day) => d.exercises.length > 0 && d.exercises.every((e) => e.source === 'jefit_import');
 </script>
 
-<main>
-	<header>
-		<a class="back" href="/">‹ Today</a>
-		<h1>History</h1>
-	</header>
+<svelte:head><title>History · Coach</title></svelte:head>
 
+<AppBar title="History" subtitle={data.days.length ? `Your last ${data.days.length} training days` : undefined} />
+
+<main>
 	{#if data.days.length === 0}
-		<p class="empty">No training logged yet.</p>
+		<div class="empty">
+			<span class="empty-icon"><Icon name="history" size={32} /></span>
+			<p class="title-m">Nothing logged yet</p>
+			<p class="body-m variant">Finished workouts and rides show up here.</p>
+		</div>
 	{:else}
-		{#each data.days as day}
-			<section class="card">
-				<h2>{dayName(day.date)}</h2>
-				<ul>
+		{#each data.days.slice(0, shown) as day}
+			<section class="day">
+				<h2 class="dayhead title-s">{dayName(day.date)}</h2>
+				<div class="daycard">
 					{#each day.rides as r}
-						<li>
-							<span class="name">🚲 {rideName[r.kind] ?? 'Bike ride'}{#if r.source === 'wahoo'}<span class="tag">Wahoo</span>{/if}</span>
-							<span class="sets">{rideDetail(r)}</span>
-						</li>
+						<div class="session kind-ride">
+							<span class="lead"><Icon name="ride" size={20} /></span>
+							<span class="s-text">
+								<span class="title-m">{rideName[r.kind] ?? 'Ride'}</span>
+								<span class="body-m variant num">{rideDetail(r)}{r.source === 'wahoo' ? ' · from Wahoo' : ''}</span>
+							</span>
+						</div>
 					{/each}
-					{#each day.exercises as ex}
-						<li>
-							<span class="name">{ex.name}{#if ex.source === 'jefit_import'}<span class="tag">imported</span>{/if}</span>
-							<span class="sets">{compact(ex.sets)}</span>
-						</li>
+					{#each day.importedCardio as c}
+						<div class="session kind-ride">
+							<span class="lead"><Icon name="ride" size={20} /></span>
+							<span class="s-text">
+								<span class="title-m">{c.name}</span>
+								<span class="body-m variant num">{c.minutes ? `${c.minutes} min · ` : ''}imported from JEFIT</span>
+							</span>
+						</div>
 					{/each}
-				</ul>
+					{#if day.exercises.length}
+						<div class="session kind-lift">
+							<span class="lead"><Icon name="lift" size={20} /></span>
+							<span class="s-text">
+								<span class="title-m">Lift · {day.exercises.length} exercise{day.exercises.length === 1 ? '' : 's'}</span>
+								{#if imported(day)}<span class="body-m variant">Imported from JEFIT</span>{/if}
+							</span>
+						</div>
+						<ul class="exrows">
+							{#each day.exercises as ex}
+								<li>
+									<span class="body-l">{ex.name}</span>
+									<span class="body-m variant num">{compact(ex.sets)}</span>
+								</li>
+							{/each}
+						</ul>
+					{/if}
+				</div>
 			</section>
 		{/each}
-		<p class="note">Showing your most recent {data.days.length} training days.</p>
+		{#if shown < data.days.length}
+			<div class="more">
+				<button class="btn tonal" type="button" onclick={() => (shown += PAGE)}>Show older days</button>
+			</div>
+		{/if}
 	{/if}
 </main>
 
@@ -67,74 +98,79 @@
 	main {
 		max-width: 640px;
 		margin: 0 auto;
-		padding: 16px 16px 40px;
+		padding: 0 var(--gutter);
+	}
+	.dayhead {
+		position: sticky;
+		top: calc(64px + env(safe-area-inset-top));
+		z-index: 5;
+		padding: 16px 4px 8px;
+		color: var(--md-primary);
+		background: var(--md-surface);
+	}
+	.daycard {
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 4px;
+		padding: 8px 0;
+		border-radius: var(--shape-lg);
+		background: var(--md-surface-container-low);
 	}
-	header {
+	.session {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+		min-height: 64px;
+		padding: 8px 16px;
+	}
+	.s-text {
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		min-width: 0;
 	}
-	.back {
-		color: var(--accent-2);
-		text-decoration: none;
-		font-size: 15px;
+	.lead {
+		display: grid;
+		place-items: center;
+		width: 40px;
+		height: 40px;
+		flex: 0 0 auto;
+		border-radius: var(--shape-full);
+		background: var(--k-c);
+		color: var(--k-on-c);
 	}
-	h1 {
-		font-size: 28px;
-	}
-	.card {
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		padding: 14px 16px;
-	}
-	h2 {
-		font-size: 15px;
-		font-weight: 600;
-		color: var(--accent-2);
-		margin-bottom: 10px;
-	}
-	ul {
+	.exrows {
 		list-style: none;
 		margin: 0;
-		padding: 0;
+		padding: 0 16px 8px 72px;
 		display: flex;
 		flex-direction: column;
-		gap: 8px;
+		gap: 10px;
 	}
-	li {
+	.exrows li {
 		display: flex;
-		justify-content: space-between;
-		gap: 12px;
-		font-size: 14px;
+		flex-direction: column;
 	}
-	.name {
-		color: var(--text);
-		flex: 0 0 auto;
+	.more {
+		display: flex;
+		justify-content: center;
+		padding: 24px 0 8px;
 	}
-	.tag {
-		font-size: 10px;
-		color: var(--muted);
-		border: 1px solid var(--border);
-		border-radius: 6px;
-		padding: 1px 4px;
-		margin-left: 6px;
-		vertical-align: middle;
-	}
-	.sets {
-		color: var(--muted);
-		text-align: right;
-		font-variant-numeric: tabular-nums;
-	}
-	.empty,
-	.note {
-		color: var(--muted);
+	.empty {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		padding: 64px var(--gutter);
 		text-align: center;
 	}
-	.note {
-		font-size: 12px;
+	.empty-icon {
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		margin-bottom: 8px;
+		border-radius: var(--shape-full);
+		background: var(--md-surface-container-high);
+		color: var(--md-on-surface-variant);
 	}
 </style>

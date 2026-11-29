@@ -10,7 +10,9 @@
 
 		<!-- PWA: installs to the phone home screen as its own app, separate from the HA app -->
 		<link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
-		<meta name="theme-color" content="#0b0f17" />
+		<meta name="theme-color" content="#f8f9ff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)" />
+		<link rel="preload" href="%sveltekit.assets%/fonts/roboto-flex-latin.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="icon" href="%sveltekit.assets%/icon.svg" />
 		<link rel="apple-touch-icon" href="%sveltekit.assets%/apple-touch-icon.png" />
 		<meta name="mobile-web-app-capable" content="yes" />

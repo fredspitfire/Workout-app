@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { enhance } from '$app/forms';
+	import AppBar from '$lib/ui/AppBar.svelte';
+	import Icon from '$lib/ui/Icon.svelte';
 
 	let { data, form } = $props();
 
@@ -32,6 +34,9 @@
 	const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 	const target = (s: (typeof steps)[number]) =>
 		s.hrLow && s.hrHigh ? `HR ${s.hrLow}–${s.hrHigh}` : s.hrLow ? `HR ${s.hrLow}+` : s.hrHigh ? `HR under ${s.hrHigh + 1}` : '';
+	/** Which zone colour a step floods the screen with (Wahoo's palette). */
+	const zoneOf = (s: (typeof steps)[number] | undefined) =>
+		!s ? 1 : s.type === 'work' ? 5 : s.type === 'test' ? 4 : s.type === 'steady' ? 2 : 1;
 
 	// ---- cues: beep + vibrate + voice
 	let audio: AudioContext | null = null;
@@ -154,70 +159,89 @@
 	)};end`;
 </script>
 
-<main class:work={phase === 'running' && (cur?.type === 'work' || cur?.type === 'test')}>
-	<header>
-		<a class="back" href="/">‹ Today</a>
-		<span class="title">{data.rx.title} · {data.rx.minutes} min</span>
-	</header>
+<svelte:head><title>Ride timer · Coach</title></svelte:head>
 
-	<form method="POST" action="?/start" use:enhance bind:this={startForm} hidden>
-		<input type="hidden" name="sessionId" value={data.session.id} />
-	</form>
-
-	{#if phase === 'ready'}
-		<section class="card">
-			<p class="lead">Put on the strap, start recording in the Wahoo app, then start the timer here.</p>
-			<ol class="plan">
-				{#each steps as s}
-					<li><b>{s.label}</b> · {mmss(s.seconds)} <span>{target(s)} · RPE {s.rpe}</span></li>
-				{/each}
-			</ol>
-		</section>
-		<a class="btn wahoo" href={wahooHref}>1 · Open Wahoo and start recording</a>
-		<button class="btn primary" onclick={start}>2 · Start the timer</button>
-	{:else if phase === 'running' || phase === 'paused'}
-		<section class="now">
+{#if phase === 'running' || phase === 'paused'}
+	<div class="flood z{zoneOf(cur)}" class:paused={phase === 'paused'}>
+		<header class="flood-bar">
+			<span class="title-m">{data.rx.title}</span>
+			<span class="title-m num">{mmss(elapsed)} / {mmss(total)}</span>
+		</header>
+		<section class="now" aria-live="polite">
 			<p class="steplabel">{cur.label}</p>
-			<p class="clock">{mmss(remaining)}</p>
-			<p class="tgt">{target(cur)}{target(cur) ? ' · ' : ''}RPE {cur.rpe}</p>
-			{#if next}<p class="next">Next: {next.label} · {mmss(next.seconds)}</p>{/if}
-			<div class="bar"><div style="width: {Math.min(100, (doneSoFar / total) * 100)}%"></div></div>
-			<p class="elapsed">{mmss(elapsed)} of {mmss(total)}</p>
+			<p class="clock num">{mmss(remaining)}</p>
+			<p class="tgt num">{target(cur)}{target(cur) ? ' · ' : ''}RPE {cur.rpe}</p>
+			{#if next}
+				<p class="next"><span class="zchip onflood z{zoneOf(next)}">Z{zoneOf(next)}</span>Next: {next.label} · {mmss(next.seconds)}</p>
+			{/if}
 		</section>
+		<div class="bar" aria-hidden="true"><div style="width: {Math.min(100, (doneSoFar / total) * 100)}%"></div></div>
 		<div class="controls">
-			{#if phase === 'running'}<button class="btn" onclick={pause}>Pause</button>{:else}<button class="btn primary" onclick={resume}>Resume</button>{/if}
-			<button class="btn" onclick={skip}>Skip step</button>
-			<button class="btn danger" onclick={finish}>End ride</button>
+			<button class="ctl" onclick={finish} aria-label="End ride"><Icon name="stop" size={28} /></button>
+			{#if phase === 'running'}
+				<button class="ctl main" onclick={pause} aria-label="Pause"><Icon name="pause" size={40} /></button>
+			{:else}
+				<button class="ctl main" onclick={resume} aria-label="Resume"><Icon name="play" size={40} /></button>
+			{/if}
+			<button class="ctl" onclick={skip} aria-label="Skip step"><Icon name="skip" size={28} /></button>
 		</div>
 		{#if wakeOk === false}
-			<p class="hint">This connection can’t keep the screen awake on its own, so set your screen timeout to 30 min while riding.</p>
+			<p class="wake body-s">The screen may sleep on this connection. Set the screen timeout to 30 min while riding.</p>
 		{/if}
-	{:else}
-		<section class="card">
+	</div>
+{:else}
+	<AppBar title={data.rx.title} subtitle="{data.rx.minutes} min" nav="/" navIcon="close" navLabel="Close ride" />
+{/if}
+
+<form method="POST" action="?/start" use:enhance bind:this={startForm} hidden>
+	<input type="hidden" name="sessionId" value={data.session.id} />
+</form>
+
+<main>
+	{#if phase === 'ready'}
+		<ol class="plan">
+			{#each steps as s}
+				<li>
+					<span class="zchip z{zoneOf(s)}">Z{zoneOf(s)}</span>
+					<span class="pl-text">
+						<span class="title-m">{s.label}</span>
+						<span class="body-m variant num">{mmss(s.seconds)}{target(s) ? ` · ${target(s)}` : ''} · RPE {s.rpe}</span>
+					</span>
+				</li>
+			{/each}
+		</ol>
+		<p class="body-m variant">Put on the strap and start recording in the Wahoo app, then start the timer here. It beeps, buzzes and calls out each change.</p>
+		<div class="go">
+			<a class="btn outlined large block with-icon" href={wahooHref}><Icon name="open" size={20} />1 · Start recording in Wahoo</a>
+			<button class="btn filled large block with-icon gobtn" onclick={start}><Icon name="play" />2 · Start the timer</button>
+		</div>
+	{:else if phase === 'done'}
+		<section class="donecard">
 			{#if data.session.status === 'completed' && !form}
-				<p class="lead">This ride is done ✓</p>
+				<p class="title-l center"><Icon name="check_circle" size={28} />This ride is done</p>
 			{:else if form?.saved}
-				<p class="lead">{form.msg}</p>
+				<p class="title-l center"><Icon name="check_circle" size={28} />Saved</p>
+				<p class="body-l center">{form.msg}</p>
 			{:else}
-				<p class="lead">How hard was that?</p>
-				<div class="rpe">
+				<h2 class="headline-s">How hard was that?</h2>
+				<div class="rpe" role="radiogroup" aria-label="Effort, 1 to 10">
 					{#each [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as r}
-						<button class:on={rpe === r} onclick={() => (rpe = r)}>{r}</button>
+						<button class="chip rpe-chip num" class:selected={rpe === r} role="radio" aria-checked={rpe === r} onclick={() => (rpe = r)}>{r}</button>
 					{/each}
 				</div>
-				<p class="hint">1 = very easy · 4 = steady Zone 2 · 8–9 = hard intervals · 10 = all-out</p>
-				<form method="POST" action="?/finish" use:enhance>
+				<p class="body-s variant">1 very easy · 4 steady Zone 2 · 8–9 hard intervals · 10 all-out</p>
+				<form method="POST" action="?/finish" use:enhance class="savef">
 					<input type="hidden" name="sessionId" value={data.session.id} />
 					<input type="hidden" name="rpe" value={rpe ?? ''} />
 					<input type="hidden" name="phaseLog" value={JSON.stringify(log)} />
 					<input type="hidden" name="elapsedS" value={elapsed} />
 					<input type="hidden" name="completedAll" value={completedAll ? '1' : '0'} />
-					<button class="btn primary" type="submit" disabled={!rpe}>Save — Wahoo has the recording</button>
-					<button class="btn" type="submit" name="saveNow" value="1" disabled={!rpe}>Save without Wahoo data</button>
+					<button class="btn filled large block" type="submit" disabled={!rpe}>Save · Wahoo has the recording</button>
+					<button class="btn text block" type="submit" name="saveNow" value="1" disabled={!rpe}>Save without Wahoo data</button>
 				</form>
-				{#if form?.msg}<p class="msg">{form.msg}</p>{/if}
+				{#if form?.msg}<p class="body-m">{form.msg}</p>{/if}
 			{/if}
-			<a class="muted-link" href="/">Back to Today</a>
+			<a class="btn tonal block" href="/">Back to Today</a>
 		</section>
 	{/if}
 </main>
@@ -226,164 +250,208 @@
 	main {
 		max-width: 640px;
 		margin: 0 auto;
-		padding: 16px 16px 40px;
+		padding: 8px var(--gutter) 32px;
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+	}
+	.plan {
+		list-style: none;
+		margin: 0;
+		padding: 16px;
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		min-height: 100dvh;
-		transition: background 0.3s;
+		border-radius: var(--shape-xl);
+		background: var(--md-surface-container-low);
 	}
-	main.work {
-		background: color-mix(in srgb, var(--danger) 14%, var(--bg));
-	}
-	header {
+	.plan li {
 		display: flex;
-		justify-content: space-between;
+		gap: 14px;
 		align-items: center;
-		gap: 10px;
 	}
-	.back {
-		color: var(--accent-2);
-		text-decoration: none;
-	}
-	.title {
-		color: var(--muted);
-		font-size: 13px;
-	}
-	.card {
-		background: var(--surface);
-		border: 1px solid var(--border);
-		border-radius: var(--radius);
-		padding: 16px;
-	}
-	.lead {
-		margin: 0 0 12px;
-		line-height: 1.5;
-	}
-	.plan {
-		margin: 0;
-		padding-left: 20px;
+	.pl-text {
 		display: flex;
 		flex-direction: column;
-		gap: 6px;
+	}
+	.zchip {
+		display: inline-grid;
+		place-items: center;
+		flex: 0 0 auto;
+		width: 40px;
+		height: 32px;
+		border-radius: var(--shape-sm);
+		color: var(--on-zone);
 		font-size: 14px;
-	}
-	.plan span {
-		display: block;
-		color: var(--muted);
-		font-size: 12px;
-	}
-	.btn {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		min-height: 56px;
-		width: 100%;
-		border-radius: 12px;
-		font-size: 17px;
-		font-weight: 600;
-		text-decoration: none;
-		color: var(--text);
-		background: var(--surface-2);
-		border: 1px solid var(--border);
-	}
-	.btn.primary {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: white;
-	}
-	.btn.danger {
-		border-color: var(--danger);
-		color: var(--danger);
-	}
-	.btn:disabled {
-		opacity: 0.5;
-	}
-	.wahoo {
-		border-color: var(--accent);
-	}
-	.now {
-		text-align: center;
-		padding: 24px 8px;
-	}
-	.steplabel {
-		margin: 0;
-		font-size: 22px;
 		font-weight: 700;
 	}
+	.zchip.onflood {
+		box-shadow: 0 0 0 2px var(--on-zone);
+	}
+	.zchip.z1,
+	.flood.z1 {
+		background: var(--zone-1);
+	}
+	.zchip.z2,
+	.flood.z2 {
+		background: var(--zone-2);
+	}
+	.zchip.z4,
+	.flood.z4 {
+		background: var(--zone-4);
+	}
+	.zchip.z5,
+	.flood.z5 {
+		background: var(--zone-5);
+	}
+	.go {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.gobtn {
+		min-height: 64px;
+		font-size: 18px;
+		background: var(--md-ride);
+		color: var(--md-on-ride);
+	}
+
+	/* running: the whole screen is the target zone */
+	.flood {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		display: flex;
+		flex-direction: column;
+		color: var(--on-zone);
+		padding: calc(env(safe-area-inset-top) + 12px) 20px calc(env(safe-area-inset-bottom) + 24px);
+		transition: background-color 0.6s var(--ease-std);
+	}
+	.flood.paused {
+		filter: saturate(0.35);
+	}
+	.flood-bar {
+		display: flex;
+		justify-content: space-between;
+		opacity: 0.85;
+	}
+	.now {
+		flex: 1;
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		justify-content: center;
+		text-align: center;
+		gap: 8px;
+	}
+	.steplabel {
+		font-size: 32px;
+		line-height: 40px;
+		font-weight: 600;
+	}
 	.clock {
-		margin: 8px 0;
-		font-size: 96px;
-		font-weight: 800;
-		font-variant-numeric: tabular-nums;
+		font-size: min(34vw, 168px);
 		line-height: 1;
+		font-weight: 700;
+		letter-spacing: -0.02em;
+		font-variation-settings: 'wdth' 110;
 	}
 	.tgt {
-		margin: 0;
-		font-size: 22px;
-		color: var(--accent-2);
+		font-size: 30px;
+		line-height: 36px;
 		font-weight: 600;
 	}
 	.next {
-		color: var(--muted);
-		margin: 16px 0 0;
+		display: flex;
+		align-items: center;
+		gap: 12px;
+		margin-top: 20px;
+		font-size: 24px;
+		line-height: 32px;
+		font-weight: 600;
 	}
 	.bar {
 		height: 8px;
-		background: var(--surface-2);
-		border-radius: 999px;
+		border-radius: var(--shape-full);
+		background: rgb(0 0 0 / 0.16);
 		overflow: hidden;
-		margin-top: 18px;
 	}
 	.bar div {
 		height: 100%;
-		background: var(--accent);
-	}
-	.elapsed {
-		color: var(--muted);
-		font-size: 13px;
+		border-radius: inherit;
+		background: var(--on-zone);
+		transition: width 0.25s linear;
 	}
 	.controls {
-		display: grid;
-		grid-template-columns: 1fr 1fr 1fr;
-		gap: 8px;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 28px;
+		margin-top: 28px;
 	}
-	.controls .btn {
-		font-size: 15px;
+	.ctl {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 72px;
+		height: 72px;
+		border: none;
+		border-radius: var(--shape-full);
+		background: rgb(0 0 0 / 0.14);
+		color: var(--on-zone);
+		cursor: pointer;
+	}
+	.ctl.main {
+		width: 104px;
+		height: 104px;
+		border-radius: var(--shape-xl);
+		background: var(--on-zone);
+		color: #fff;
+	}
+	.ctl:active {
+		transform: scale(0.96);
+	}
+	.wake {
+		margin-top: 16px;
+		text-align: center;
+		opacity: 0.8;
+	}
+
+	/* done */
+	.donecard {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		padding: 20px;
+		border-radius: var(--shape-xl);
+		background: var(--md-surface-container-low);
+	}
+	.center {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
+		text-align: center;
 	}
 	.rpe {
 		display: grid;
 		grid-template-columns: repeat(5, 1fr);
 		gap: 8px;
 	}
-	.rpe button {
+	.rpe-chip {
+		justify-content: center;
 		min-height: 52px;
+		padding: 0;
 		font-size: 18px;
-		font-weight: 700;
 	}
-	.rpe button.on {
-		background: var(--accent);
-		border-color: var(--accent);
-		color: white;
+	.rpe-chip.selected {
+		padding-left: 0;
+		background: var(--md-primary);
+		color: var(--md-on-primary);
 	}
-	form {
+	.savef {
 		display: flex;
 		flex-direction: column;
 		gap: 8px;
-		margin-top: 12px;
-	}
-	.hint {
-		color: var(--muted);
-		font-size: 13px;
-	}
-	.msg {
-		color: var(--accent-2);
-	}
-	.muted-link {
-		display: block;
-		text-align: center;
-		margin-top: 14px;
-		font-size: 13px;
-		color: var(--accent-2);
 	}
 </style>

@@ -221,6 +221,8 @@ export const actions: Actions = {
 				.values(days.map((weekday) => ({ label: commitmentLabel, weekday })));
 		}
 
-		throw redirect(303, '/');
+		// First run → straight to Today; later edits stay here with a confirmation.
+		if (!existing) throw redirect(303, '/');
+		return { savedMsg: 'Settings saved.' };
 	}
 };
