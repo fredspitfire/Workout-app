@@ -3,6 +3,13 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.5.0 — 2026-11-29
+
+- **Warm-up sets** for barbell lifts. The first barbell lift of the session gets
+  the empty bar, then about 40%, 60% and 80% of your first work set; later
+  barbell lifts get one primer set. They show on the workout screen to tick off
+  as you go, and are never logged or counted toward progression.
+
 ## 1.4.0 — 2026-11-29
 
 - **New look: a native-feeling Material You app.** Bottom tabs (Today · Plan ·

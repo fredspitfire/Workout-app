@@ -48,6 +48,10 @@ Adaptive output.
   so the signal is "did you reach the top, and did reps hold?", not reps over target.
 - **Ramp to a top set** on compounds (climb weight across sets while on target, hold
   on a miss). Accessories use straight sets.
+- **Warm-up sets** (added 2026-11-29) before barbell compounds: the first one of the session
+  gets the empty bar ×10, then ~40/60/80% of the first work set; later barbell lifts get one
+  ~60% primer. They're engine-computed, plate-rounded, shown in the workout screen, and
+  never logged or counted for progression (`engine/warmup.ts`).
 - Double progression with an intra-session ease-down on a sub-range set.
 - **Deload is the 4th phase of every mesocycle**, not a bolt-on. 3:1 by default, 4:1
   configurable.

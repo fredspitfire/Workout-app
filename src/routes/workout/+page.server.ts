@@ -46,7 +46,9 @@ export const load: PageServerLoad = async ({ url }) => {
 			sets: schema.plannedExercises.sets,
 			perSetIncrement: schema.plannedExercises.perSetIncrement,
 			restSeconds: schema.plannedExercises.restSeconds,
-			increment: schema.exercises.defaultIncrement
+			increment: schema.exercises.defaultIncrement,
+			equipmentType: schema.exercises.equipmentType,
+			isCompound: schema.exercises.isCompound
 		})
 		.from(schema.plannedExercises)
 		.innerJoin(schema.exercises, eq(schema.exercises.id, schema.plannedExercises.exerciseId))

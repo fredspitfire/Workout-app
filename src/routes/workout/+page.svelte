@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { generateRamp, nextRampWeight, intraSessionAdjust } from '$lib/engine';
+	import { generateRamp, nextRampWeight, intraSessionAdjust, planWarmups, BARBELL_LB } from '$lib/engine';
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
@@ -18,6 +18,14 @@
 			: null
 	);
 	const totalSets = exercises.map((ex, i) => (ex.type === 'ramp' ? plans[i]!.sets.length : ex.sets));
+
+	// Engine warm-ups (barbell lifts only). Ticked here for guidance; never logged.
+	const warmups = planWarmups(exercises);
+	let warmDone = $state(warmups.map((w) => w.map(() => false)));
+	function toggleWarm(i: number, k: number) {
+		warmDone[i][k] = !warmDone[i][k];
+		if (warmDone[i][k]) navigator.vibrate?.(15);
+	}
 
 	let log = $state(
 		exercises.map((ex) => ({ done: [] as { weight: number; reps: number }[], complete: false, straightWeight: ex.topWeight }))
@@ -178,6 +186,25 @@
 			</p>
 		</div>
 
+		{#if warmups[view].length && st.done.length === 0}
+			<div class="warmup">
+				<p class="label-l">Warm-up <span class="variant">· tap as you go, not logged</span></p>
+				<div class="wchips">
+					{#each warmups[view] as w, k}
+						<button
+							type="button"
+							class="chip wchip num"
+							class:selected={warmDone[view][k]}
+							aria-pressed={warmDone[view][k]}
+							onclick={() => toggleWarm(view, k)}
+						>
+							<span class="chip-check"><Icon name="check" size={18} /></span>{w.weight === BARBELL_LB ? 'Bar' : w.weight} × {w.reps}
+						</button>
+					{/each}
+				</div>
+			</div>
+		{/if}
+
 		{#if st.done.length > 0}
 			<div class="logged">
 				{#each st.done as s, k}
@@ -328,6 +355,22 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
+	}
+	.warmup {
+		margin-top: 16px;
+		padding: 12px;
+		border-radius: var(--shape-lg);
+		border: 1px dashed var(--md-outline-variant);
+	}
+	.wchips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+		margin-top: 8px;
+	}
+	.wchip {
+		min-height: 40px;
+		font-size: 15px;
 	}
 	.logged {
 		display: flex;

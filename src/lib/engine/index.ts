@@ -8,3 +8,4 @@ export * from "./dates.ts";
 export * from "./week.ts";
 export * from "./cardio.ts";
 export * from "./adjust.ts";
+export * from "./warmup.ts";
