@@ -3,6 +3,17 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.6.0 — 2026-11-29
+
+- **Same look as the Finances app (Sandclock).** Dark only: matte black,
+  hairline grey cards, Inter type, white-filled pills for choices. Mint is a
+  signal only: the main action, the active tab, today, and the border around
+  tonight's session. Lifting is grey, rides a muted cyan and hockey a muted
+  amber, just enough to read the week. Heart-rate zones keep the Wahoo colours.
+  The layout (bottom tabs, sheets, floating Start) is unchanged.
+- Today's lift list shows each ramp as "first → top × reps · sets".
+- The workout steppers show the real weight and reps immediately (no "0" flash).
+
 ## 1.5.0 — 2026-11-29
 
 - **Warm-up sets** for barbell lifts. The first barbell lift of the session gets

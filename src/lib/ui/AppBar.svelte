@@ -49,12 +49,13 @@
 		gap: 4px;
 		min-height: 64px;
 		padding: calc(env(safe-area-inset-top) + 8px) max(4px, calc((100% - 640px) / 2)) 8px;
-		background: var(--md-surface);
-		transition: background-color 0.25s var(--ease-std);
+		background: var(--s-abyss);
+		border-bottom: 1px solid transparent;
+		transition: border-color 0.2s ease;
 		view-transition-name: appbar;
 	}
 	.appbar.scrolled {
-		background: var(--md-surface-container);
+		border-bottom-color: var(--s-graphite);
 	}
 	.lead {
 		color: var(--md-on-surface);

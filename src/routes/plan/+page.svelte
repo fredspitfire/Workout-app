@@ -246,7 +246,8 @@
 		color: var(--md-on-primary);
 	}
 	.today .wd {
-		color: var(--md-primary);
+		color: var(--s-chalk);
+		font-weight: 500;
 	}
 	.past .date,
 	.past .items {
@@ -266,18 +267,20 @@
 		gap: 12px;
 		min-height: 48px;
 		padding: 4px 12px 4px 4px;
-		border-radius: var(--shape-md);
+		border-radius: 12px;
+		border: 1px solid color-mix(in srgb, var(--k) 25%, var(--s-graphite));
 		background: var(--k-c);
 		color: var(--k-on-c);
 		text-decoration: none;
 	}
 	.item.kind-rest {
 		background: transparent;
+		border-color: transparent;
 		padding-left: 0;
 	}
 	.item.kind-busy {
 		background: transparent;
-		border: 1px dashed var(--md-outline-variant);
+		border: 1px dashed var(--s-grey-3);
 		color: var(--md-on-surface);
 	}
 	a.item[href] {
@@ -316,6 +319,9 @@
 		background: var(--k);
 		color: var(--k-on);
 	}
+	.today .dn {
+		font-weight: 500;
+	}
 	.it-text {
 		display: flex;
 		flex-direction: column;
@@ -332,9 +338,10 @@
 		align-items: flex-start;
 		margin: 12px var(--gutter) 0;
 		padding: 12px 16px;
-		border-radius: var(--shape-md);
-		background: var(--md-tertiary-container);
-		color: var(--md-on-tertiary-container);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		background: var(--s-carbon);
+		color: var(--s-ash);
 	}
 
 	/* games */
@@ -344,8 +351,8 @@
 		width: 40px;
 		height: 40px;
 		border-radius: var(--shape-full);
-		background: var(--k-c);
-		color: var(--k-on-c);
+		border: 1px solid color-mix(in srgb, var(--k) 40%, var(--s-graphite));
+		color: var(--k);
 	}
 	.list .list-item {
 		padding-right: 4px;
@@ -378,7 +385,7 @@
 		line-height: 16px;
 	}
 	.seg b {
-		font-weight: 700;
+		font-weight: 500;
 	}
 	.seg.z1 {
 		background: var(--zone-1);
@@ -398,8 +405,9 @@
 	.suggest {
 		margin: 12px var(--gutter) 0;
 		padding: 16px 16px 8px;
-		border-radius: var(--shape-md);
-		background: var(--md-surface-container-high);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		background: var(--s-carbon);
 	}
 	.suggest p {
 		display: flex;
@@ -446,7 +454,7 @@
 	}
 	.phases li.past + li::before,
 	.phases li.past + li.on::before {
-		background: var(--md-primary);
+		background: var(--s-grey-1);
 	}
 	.dot {
 		position: relative;
@@ -461,13 +469,13 @@
 		font-weight: 500;
 	}
 	.phases li.past .dot {
-		background: var(--md-primary);
-		color: var(--md-on-primary);
+		background: var(--s-grey-1);
+		color: var(--s-abyss);
 	}
 	.phases li.on .dot {
-		background: var(--md-primary-container);
-		color: var(--md-on-primary-container);
-		box-shadow: 0 0 0 2px var(--md-primary);
+		background: var(--s-abyss);
+		color: var(--s-chalk);
+		outline: 1px solid var(--s-mint);
 	}
 	.plabel {
 		font-size: 11px;
@@ -481,7 +489,7 @@
 		color: var(--md-on-surface);
 	}
 	.phases li.on .plabel {
-		font-weight: 700;
+		font-weight: 500;
 	}
 	.row {
 		display: flex;
@@ -503,20 +511,17 @@
 
 	.fab {
 		position: fixed;
-		right: 16px;
+		right: max(16px, calc((100% - 640px) / 2 + 16px));
 		bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
 		z-index: 25;
 		display: grid;
 		place-items: center;
 		width: 56px;
 		height: 56px;
-		border: none;
-		border-radius: var(--shape-lg);
-		background: var(--md-primary-container);
-		color: var(--md-on-primary-container);
-		box-shadow:
-			0 1px 3px var(--md-shadow),
-			0 4px 8px 3px color-mix(in srgb, var(--md-shadow) 60%, transparent);
+		border: 1px solid var(--s-grey-3);
+		border-radius: var(--shape-btn);
+		background: var(--s-abyss);
+		color: var(--s-chalk);
 		cursor: pointer;
 	}
 </style>

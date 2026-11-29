@@ -56,8 +56,8 @@
 		return log[i].straightWeight;
 	}
 
-	let inputWeight = $state(0);
-	let inputReps = $state(0);
+	let inputWeight = $state(n ? suggestedWeight(0) : 0); // real values in the server render too (no "0" flash)
+	let inputReps = $state(n ? exercises[0].repMax : 0);
 	$effect(() => {
 		const i = view;
 		log[i].done.length; // re-run after each logged set
@@ -327,10 +327,10 @@
 		transition: background-color 0.2s;
 	}
 	.seg.done::before {
-		background: var(--md-primary);
+		background: var(--s-grey-1);
 	}
 	.seg.active::before {
-		background: var(--md-primary);
+		background: var(--s-mint);
 		top: 8px;
 		height: 8px;
 	}
@@ -339,14 +339,15 @@
 		gap: 12px;
 		align-items: flex-start;
 		padding: 12px 16px;
-		border-radius: var(--shape-md);
-		background: var(--md-secondary-container);
-		color: var(--md-on-secondary-container);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		color: var(--s-ash);
 	}
 	.excard {
-		--field-bg: var(--md-surface-container-low);
-		background: var(--md-surface-container-low);
-		border-radius: var(--shape-xl);
+		--field-bg: var(--s-carbon);
+		background: var(--s-carbon);
+		border: 1px solid var(--s-graphite);
+		border-radius: 12px;
 		padding: 20px;
 		touch-action: pan-y;
 		will-change: transform;
@@ -360,7 +361,7 @@
 		margin-top: 16px;
 		padding: 12px;
 		border-radius: var(--shape-lg);
-		border: 1px dashed var(--md-outline-variant);
+		border: 1px dashed var(--s-grey-3);
 	}
 	.wchips {
 		display: flex;
@@ -384,9 +385,10 @@
 		gap: 8px;
 		min-height: 36px;
 		padding: 0 12px 0 6px;
-		border-radius: var(--shape-sm);
-		background: var(--md-primary-container);
-		color: var(--md-on-primary-container);
+		border-radius: var(--shape-full);
+		border: 1px solid var(--s-graphite);
+		background: var(--s-abyss);
+		color: var(--s-chalk);
 		font-size: 16px;
 		font-weight: 500;
 	}
@@ -396,16 +398,16 @@
 		width: 24px;
 		height: 24px;
 		border-radius: var(--shape-full);
-		background: var(--md-primary);
-		color: var(--md-on-primary);
+		background: var(--s-chalk);
+		color: var(--s-abyss);
 	}
 	.setchip.miss {
-		background: var(--md-tertiary-container);
-		color: var(--md-on-tertiary-container);
+		border-color: var(--s-alert);
+		color: var(--s-alert);
 	}
 	.setchip.miss .label-m {
-		background: var(--md-tertiary);
-		color: var(--md-on-tertiary);
+		background: var(--s-alert);
+		color: var(--s-abyss);
 	}
 	.entry {
 		margin-top: 20px;
@@ -429,14 +431,14 @@
 		width: 64px;
 		height: 64px;
 		flex: 0 0 auto;
-		border: none;
-		border-radius: var(--shape-lg);
-		background: var(--md-secondary-container);
-		color: var(--md-on-secondary-container);
+		border: 1px solid var(--s-graphite);
+		border-radius: var(--shape-btn);
+		background: transparent;
+		color: var(--s-chalk);
 		cursor: pointer;
 		isolation: isolate;
 		overflow: hidden;
-		transition: border-radius 0.2s var(--ease-std);
+		transition: border-color 0.15s ease;
 	}
 	.round::after {
 		content: '';
@@ -446,8 +448,8 @@
 		opacity: 0;
 		z-index: -1;
 	}
-	.round:active {
-		border-radius: var(--shape-md);
+	.round:hover {
+		border-color: var(--s-ash);
 	}
 	.round:active::after {
 		opacity: 0.12;
@@ -456,11 +458,10 @@
 		flex: 1;
 		min-width: 0;
 		height: 64px;
-		border: none;
-		border-bottom: 2px solid var(--md-outline-variant);
-		border-radius: var(--shape-xs) var(--shape-xs) 0 0;
-		background: var(--md-surface-container-highest);
-		color: var(--md-on-surface);
+		border: 1px solid var(--s-graphite);
+		border-radius: 12px;
+		background: var(--s-abyss);
+		color: var(--s-chalk);
 		text-align: center;
 		font-size: 36px;
 		line-height: 44px;
@@ -474,12 +475,11 @@
 		-webkit-appearance: none;
 	}
 	.stepper input:focus {
-		border-bottom-color: var(--md-primary);
+		border-color: var(--s-ash);
 	}
 	.logbtn {
 		min-height: 64px;
-		font-size: 18px;
-		border-radius: var(--shape-lg);
+		font-size: 17px;
 	}
 	.center {
 		text-align: center;
@@ -491,9 +491,9 @@
 		gap: 8px;
 		margin-top: 20px;
 		min-height: 64px;
-		border-radius: var(--shape-lg);
-		background: var(--md-primary-container);
-		color: var(--md-on-primary-container);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		color: var(--s-chalk);
 	}
 	.prevbtn {
 		margin: 12px auto 0;
@@ -510,8 +510,8 @@
 		justify-content: space-between;
 		gap: 12px;
 		padding: 10px 12px;
-		border-radius: var(--shape-sm);
-		background: var(--md-surface-container);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
 	}
 	.histrow .num {
 		text-align: right;
@@ -527,8 +527,8 @@
 	.errbanner {
 		padding: 12px 16px;
 		border-radius: var(--shape-md);
-		background: var(--md-error-container);
-		color: var(--md-on-error-container);
+		border: 1px solid var(--s-alert);
+		color: var(--s-alert);
 	}
 	.endearly {
 		align-self: center;
@@ -555,13 +555,13 @@
 		gap: 8px;
 		padding: 4px 4px 4px 16px;
 		border-radius: var(--shape-full);
-		background: var(--md-inverse-surface);
-		color: var(--md-inverse-on-surface);
-		box-shadow: 0 3px 6px var(--md-shadow);
+		background: var(--s-chalk);
+		color: var(--s-abyss);
 		animation: rest-in 0.3s var(--ease-emph-decel);
 	}
 	.skiprest {
-		color: var(--md-inverse-primary);
+		color: var(--s-abyss);
+		text-decoration-color: var(--s-grey-3);
 	}
 	@keyframes rest-in {
 		from {

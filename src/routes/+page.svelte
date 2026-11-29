@@ -98,7 +98,6 @@
 
 		{#if data.session && data.session.status !== 'completed'}
 			<section class="checkin" aria-label="How are you today?">
-				<p class="title-s variant ck-q">How’s tonight?</p>
 				<div class="chips" role="group">
 					{#each checkins as [level, label], i}
 						{#if i === 1}
@@ -131,7 +130,7 @@
 
 		{#if data.session?.kind === 'lift'}
 			{@const done = data.session.status === 'completed'}
-			<section class="hero kind-lift">
+			<section class="hero kind-lift" class:live={!done}>
 				<div class="hero-head">
 					<span class="hero-icon"><Icon name={done ? 'check' : 'lift'} size={28} /></span>
 					<div>
@@ -147,7 +146,7 @@
 							<span class="li-text">
 								<span class="li-head">{ex.name}</span>
 								<span class="li-sup num">
-									{#if r}{r.sets.map((s) => s.weight).join(' → ')} × {ex.repMax}{:else}{ex.sets} × {ex.repMin}–{ex.repMax}{/if}
+									{#if r}{r.sets[0].weight} → {r.topWeight} × {ex.repMax} · {r.sets.length} sets{:else}{ex.sets} × {ex.repMin}–{ex.repMax}{/if}
 								</span>
 							</span>
 							<span class="li-trail num weight">{ex.topWeight}<small> lb</small></span>
@@ -161,7 +160,7 @@
 		{:else if data.session && data.ride}
 			{@const rx = data.ride.rx}
 			{@const done = data.session.status === 'completed'}
-			<section class="hero kind-ride">
+			<section class="hero kind-ride" class:live={!done}>
 				<div class="hero-head">
 					<span class="hero-icon"><Icon name={done ? 'check' : 'ride'} size={28} /></span>
 					<div>
@@ -285,9 +284,6 @@
 	.checkin {
 		padding: 0 var(--gutter);
 	}
-	.ck-q {
-		margin-bottom: 8px;
-	}
 	.chips {
 		display: flex;
 		gap: 8px;
@@ -303,11 +299,12 @@
 		display: none;
 	}
 
-	/* hero: the session, in its kind's tonal container */
+	/* hero: tonight's session — a carbon card, its kind a faint tint; the live card gets the mint border */
 	.hero {
 		margin: 0 var(--gutter);
 		padding: 20px;
-		border-radius: var(--shape-xl);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
 		background: var(--k-c);
 		color: var(--k-on-c);
 		display: flex;
@@ -319,20 +316,23 @@
 		align-items: center;
 		gap: 16px;
 	}
+	.hero.live {
+		border-color: var(--s-mint);
+	}
 	.hero-icon {
 		display: grid;
 		place-items: center;
-		width: 56px;
-		height: 56px;
+		width: 44px;
+		height: 44px;
 		flex: 0 0 auto;
-		border-radius: var(--shape-lg);
-		background: var(--k);
-		color: var(--k-on);
+		border-radius: 12px;
+		border: 1px solid color-mix(in srgb, var(--k) 40%, var(--s-graphite));
+		color: var(--k);
 	}
 	.kind-rest .hero-icon,
 	.kind-busy .hero-icon {
-		background: var(--md-surface-container-highest);
-		color: var(--md-on-surface-variant);
+		border-color: var(--s-graphite);
+		color: var(--s-ash);
 	}
 	.meta {
 		opacity: 0.8;
@@ -349,20 +349,22 @@
 	.hero .list-item {
 		padding-left: 0;
 		padding-right: 0;
-		min-height: 64px;
+		min-height: 48px;
+		padding-top: 4px;
+		padding-bottom: 4px;
 		border-top: 1px solid color-mix(in srgb, var(--k-on-c) 14%, transparent);
 	}
 	.hero .li-sup {
 		color: inherit;
 		opacity: 0.78;
 	}
-	.weight {
+	.hero .li-trail.weight {
 		color: inherit;
 		font-size: 22px;
 		line-height: 28px;
 		font-weight: 500;
 	}
-	.weight small {
+	.hero .weight small {
 		margin-left: 2px;
 		font-size: 14px;
 		font-weight: 400;
@@ -405,12 +407,12 @@
 		display: grid;
 		place-items: center;
 		flex: 0 0 auto;
-		width: 36px;
-		height: 28px;
-		border-radius: var(--shape-sm);
+		width: 38px;
+		height: 26px;
+		border-radius: var(--shape-full);
 		color: var(--on-zone);
 		font-size: 13px;
-		font-weight: 700;
+		font-weight: 500;
 		background: var(--zone-2);
 	}
 	.zchip.z1 {
@@ -458,7 +460,7 @@
 	/* extended FAB */
 	.fab {
 		position: fixed;
-		right: 16px;
+		right: max(16px, calc((100% - 640px) / 2 + 16px));
 		bottom: calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));
 		z-index: 25;
 		display: inline-flex;
@@ -466,13 +468,10 @@
 		gap: 12px;
 		height: 56px;
 		padding: 0 20px 0 16px;
-		border: none;
-		border-radius: var(--shape-lg);
-		background: var(--md-primary-container);
-		color: var(--md-on-primary-container);
-		box-shadow:
-			0 1px 3px var(--md-shadow),
-			0 4px 8px 3px color-mix(in srgb, var(--md-shadow) 60%, transparent);
+		border: 1px solid var(--s-grey-3);
+		border-radius: var(--shape-btn);
+		background: var(--s-abyss);
+		color: var(--s-chalk);
 		cursor: pointer;
 		isolation: isolate;
 		overflow: hidden;
@@ -480,10 +479,13 @@
 	a.fab {
 		text-decoration: none;
 	}
+	/* the day's main action: the only mint fill on the screen */
 	.fab.kind-lift,
 	.fab.kind-ride {
-		background: var(--k);
-		color: var(--k-on);
+		background: var(--s-mint);
+		border-color: var(--s-mint);
+		color: var(--s-abyss);
+		font-weight: 500;
 	}
 	.fab::after {
 		content: '';

@@ -1,179 +1,143 @@
 ---
 name: Training Coach
-description: A Pixel-native Material You training app where each day kind (lift, ride, game, rest) owns a tonal colour across every screen.
+description: A native-feeling phone training app in the Sandclock world, a matte-black console where mint is a signal and the week is read by quiet tints.
 colors:
-  primary: "#36618e"
-  on-primary: "#ffffff"
-  primary-container: "#d1e4ff"
-  on-primary-container: "#001d36"
-  secondary: "#535f70"
-  secondary-container: "#d7e3f7"
-  on-secondary-container: "#101c2b"
-  tertiary: "#8b4a1c"
-  on-tertiary: "#ffffff"
-  tertiary-container: "#ffdbc8"
-  on-tertiary-container: "#321200"
-  ride: "#006a66"
-  on-ride: "#ffffff"
-  ride-container: "#9cf2ec"
-  on-ride-container: "#00201e"
-  error: "#ba1a1a"
-  error-container: "#ffdad6"
-  surface: "#f8f9ff"
-  surface-container-lowest: "#ffffff"
-  surface-container-low: "#f2f3fa"
-  surface-container: "#eceef4"
-  surface-container-high: "#e6e8ee"
-  surface-container-highest: "#e1e2e8"
-  on-surface: "#191c20"
-  on-surface-variant: "#43474e"
-  outline: "#73777f"
-  outline-variant: "#c3c6cf"
-  inverse-surface: "#2e3135"
-  inverse-on-surface: "#eff0f7"
-  inverse-primary: "#a0cafd"
-  zone-1: "#9e9e9e"
-  zone-2: "#29b6e8"
-  zone-3: "#43b02a"
-  zone-4: "#f2b200"
-  zone-5: "#e53935"
+  abyss: "#0a0a0a"
+  carbon: "#171717"
+  graphite: "#222222"
+  ash: "#9b9b9b"
+  chalk: "#ffffff"
+  signal-mint: "#3fe280"
+  signal-mint-hover: "#5fe996"
+  grey-light: "#e4e4e4"
+  grey-mid: "#6e6e6e"
+  grey-dim: "#474747"
+  grey-deep: "#333333"
+  surface-container: "#121212"
+  surface-container-high: "#1d1d1d"
+  surface-container-highest: "#262626"
+  alert: "#ff6b5e"
+  alert-container: "#2a1312"
+  ride: "#6cc6da"
+  ride-container: "#0e1e22"
+  on-ride-container: "#c8eaf2"
+  hockey: "#e2a15f"
+  hockey-container: "#21170d"
+  on-hockey-container: "#f3d6b6"
+  zone-1: "#a8a8a8"
+  zone-2: "#4fd0ff"
+  zone-3: "#5fd03f"
+  zone-4: "#ffc82e"
+  zone-5: "#ff5a4e"
   on-zone: "#0d0f12"
 typography:
-  display-m:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "45px"
-    fontWeight: 400
-    lineHeight: "52px"
-  headline-l:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
+  display:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "44px"
+    fontWeight: 500
+    lineHeight: 1.1
+    letterSpacing: "0.02em"
+  headline:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
     fontSize: "32px"
-    fontWeight: 400
-    lineHeight: "40px"
-  title-l:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "22px"
-    fontWeight: 400
-    lineHeight: "28px"
-  title-m:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "16px"
     fontWeight: 500
-    lineHeight: "24px"
-    letterSpacing: "0.15px"
-  title-s:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "14px"
+    lineHeight: 1.2
+    letterSpacing: "0.05em"
+  title:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "20px"
     fontWeight: 500
-    lineHeight: "20px"
-    letterSpacing: "0.1px"
-  body-l:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "16px"
+    lineHeight: 1.4
+    letterSpacing: "0.05em"
+  body:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
+    fontSize: "15px"
     fontWeight: 400
-    lineHeight: "24px"
-    letterSpacing: "0.25px"
-  body-m:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: "20px"
-    letterSpacing: "0.25px"
-  body-s:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
-    fontSize: "12px"
-    fontWeight: 400
-    lineHeight: "16px"
-    letterSpacing: "0.4px"
-  label-m:
-    fontFamily: "Roboto Flex, Roboto, system-ui, sans-serif"
+    lineHeight: 1.43
+    letterSpacing: "0.05em"
+  label:
+    fontFamily: "Inter, Segoe UI, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 500
-    lineHeight: "16px"
-    letterSpacing: "0.5px"
+    lineHeight: 1.33
+    letterSpacing: "0.08em"
 rounded:
-  xs: "4px"
-  sm: "8px"
   md: "12px"
-  lg: "16px"
-  xl: "28px"
-  full: "999px"
+  xl: "16px"
+  btn: "16px"
+  full: "9999px"
 spacing:
   gutter: "16px"
   tap: "48px"
-  nav-h: "80px"
+  nav-h: "72px"
 components:
   button-filled:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
+    backgroundColor: "{colors.signal-mint}"
+    textColor: "{colors.abyss}"
+    rounded: "{rounded.btn}"
     height: "40px"
-    padding: "0 24px"
-  button-tonal:
-    backgroundColor: "{colors.secondary-container}"
-    textColor: "{colors.on-secondary-container}"
-    rounded: "{rounded.full}"
-    height: "40px"
-    padding: "0 24px"
+    padding: "0 18px"
   button-outlined:
-    textColor: "{colors.primary}"
-    rounded: "{rounded.full}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.btn}"
     height: "40px"
-    padding: "0 24px"
+    padding: "0 18px"
   button-text:
-    textColor: "{colors.primary}"
-    rounded: "{rounded.full}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.btn}"
     height: "40px"
-    padding: "0 12px"
+    padding: "0 10px"
   button-large:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.full}"
-    height: "56px"
-    padding: "0 28px"
+    backgroundColor: "{colors.signal-mint}"
+    textColor: "{colors.abyss}"
+    rounded: "{rounded.btn}"
+    height: "52px"
+    padding: "0 24px"
   chip:
-    textColor: "{colors.on-surface-variant}"
-    rounded: "{rounded.sm}"
-    height: "32px"
-    padding: "0 16px"
+    textColor: "{colors.ash}"
+    rounded: "{rounded.full}"
+    height: "34px"
+    padding: "0 14px"
   chip-selected:
-    backgroundColor: "{colors.secondary-container}"
-    textColor: "{colors.on-secondary-container}"
-    rounded: "{rounded.sm}"
-    height: "32px"
+    backgroundColor: "{colors.chalk}"
+    textColor: "{colors.abyss}"
+    rounded: "{rounded.full}"
+    height: "34px"
   field:
-    textColor: "{colors.on-surface}"
-    rounded: "{rounded.xs}"
-    height: "56px"
-    padding: "16px"
-  hero-card:
-    backgroundColor: "{colors.primary-container}"
-    textColor: "{colors.on-primary-container}"
-    rounded: "{rounded.xl}"
-    padding: "20px"
+    backgroundColor: "{colors.abyss}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.md}"
+    height: "52px"
+    padding: "15px 14px"
   surface-card:
-    backgroundColor: "{colors.surface-container-low}"
-    rounded: "{rounded.lg}"
+    backgroundColor: "{colors.carbon}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.md}"
+  live-card:
+    backgroundColor: "{colors.carbon}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.md}"
   week-strip:
-    backgroundColor: "{colors.surface-container-low}"
-    rounded: "{rounded.lg}"
+    backgroundColor: "{colors.carbon}"
+    rounded: "{rounded.md}"
     padding: "8px 4px 12px"
   bottom-sheet:
-    backgroundColor: "{colors.surface-container-low}"
+    backgroundColor: "{colors.carbon}"
     rounded: "{rounded.xl}"
   navbar:
-    backgroundColor: "{colors.surface-container}"
-    textColor: "{colors.on-surface-variant}"
-    height: "80px"
+    backgroundColor: "{colors.abyss}"
+    textColor: "{colors.ash}"
+    height: "72px"
   fab-extended:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.on-primary}"
-    rounded: "{rounded.lg}"
+    backgroundColor: "{colors.signal-mint}"
+    textColor: "{colors.abyss}"
+    rounded: "{rounded.btn}"
     height: "56px"
     padding: "0 20px 0 16px"
   snackbar:
-    backgroundColor: "{colors.inverse-surface}"
-    textColor: "{colors.inverse-on-surface}"
-    rounded: "{rounded.xs}"
+    backgroundColor: "{colors.carbon}"
+    textColor: "{colors.chalk}"
+    rounded: "{rounded.md}"
     height: "48px"
 ---
 
@@ -181,133 +145,142 @@ components:
 
 ## Overview
 
-**Creative North Star: "The Week in Four Colours"**
+**Creative North Star: "The Quiet Console"**
 
-A Pixel-native Material You app (the world was pinned by the user) where the week is coloured by what fills each day. Each day kind owns one tonal role on every screen: lift is primary blue, ride is teal, hockey game is tertiary orange, and rest or busy evenings are neutral surface containers. A kind colour means the same thing in the week strip glyph, the hero card, the FAB and the plan agenda, so the user reads the day before reading any text.
+Training Coach wears Sandclock, the world of the owner's Finances app (pinned by the owner, not seeded). It is a matte-black console where the only colour that moves is a signal: tonight's session, today, and the button that starts it. Everything else is Abyss, Carbon, Graphite, Ash and Chalk. The Material You world it replaced (tonal blue containers, Roboto Flex, light theme) is gone; the native layout survived.
 
-Density is phone-native and thumb-first: a 640px centred column, 16px gutters, 48px minimum targets, large type in the two in-training screens (workout logging, ride timer). Colour comes from tonal containers rather than outlines or shadows. Light and dark follow the system setting through the same role names. The app refuses the stacked-cards web dashboard it replaced: depth is tonal, shapes are M3 (pill buttons, 28px sheets, 16px cards), and every icon is a drawn Material glyph.
+The layout stays native-feeling on a Pixel: bottom tabs, a sticky top app bar, bottom sheets, a snackbar and a floating main action, with workout and ride as immersive screens. Density is thumb-first. Body copy is 15px (Finances uses 14px) because the app is read at arm's length and with sweaty hands. The week is still readable at a glance, but through faint tints and outlines on the kind glyphs, never through filled colour fields.
 
 **Key Characteristics:**
-- Kind colour (lift, ride, game, rest) is the organising idea, carried by `--k`, `--k-on`, `--k-c`, `--k-on-c`.
-- Material 3 tonal roles, light and dark, Roboto Flex self-hosted.
-- Signature moves: the kind-tinted 7-day week strip, and the ride timer that floods the whole screen with the current target heart-rate zone colour.
-- Bottom navigation (Today, Plan, History, Setup) with pill indicator; immersive screens (workout, ride) hide it.
-- Motion is M3: fade-through between destinations, sheets rising on emphasized-decelerate, snackbar sliding up.
+- Dark only. Abyss canvas, Carbon cards, Graphite hairlines; no shadows, no gradients.
+- Mint is a signal and never text; lifting is achromatic; rides take a muted cyan and hockey a muted amber as faint tints.
+- Inter 400/500 only, with positive 0.05em tracking and tabular figures.
+- The `--md-*` role names are kept from the old shell so screens read one vocabulary; only their values are Sandclock.
+- Signatures: the kind-glyph week strip with today's mint circle, the mint-bordered live card, and the ride timer that floods the screen with the target heart-rate zone colour.
 
 ## Colors
 
-A cool-blue M3 tonal scheme with two extra hues given jobs: ride teal and tertiary orange, plus the Wahoo heart-rate zone palette.
+A near-achromatic palette with one signal and two muted kind tints; the Wahoo zone colours are the only saturated hues and they are data.
 
 ### Primary
-- **Lift Blue** (#36618e, dark #a0cafd): lifting sessions, filled buttons, today's date circle, focus ring, links, section titles. Container (#d1e4ff / dark #1b4975) is the lift hero card and the FAB when no kind applies.
-
-### Secondary
-- **Slate Tonal** (#535f70, container #d7e3f7): tonal buttons, selected chips, the active nav-bar pill. Quiet selection, never a kind colour.
-
-### Tertiary
-- **Hockey Amber-Brown** (#8b4a1c, container #ffdbc8, dark #ffb68a): game days only. Its appearance means "there is a game".
-- **Ride Teal** (#006a66, container #9cf2ec, dark #80d5d0): cardio sessions only, including the ride timer's Start button. An extension role beyond stock M3.
+- **Signal Mint** (#3fe280, hover #5fe996): a signal, never text and never a kind. Exactly four uses: the main action fill (filled button, extended FAB on lift and ride days), the 3px active-tab underline, today's date circle in the week strip, and the border of the live card (tonight's session). Text on mint is Abyss.
 
 ### Neutral
-- **Cool Paper** (#f8f9ff, dark #111318): page surface and app bar at rest.
-- **Surface containers** (low #f2f3fa, standard #eceef4, high #e6e8ee, highest #e1e2e8; dark #191c20 to #33353a): week strip, cards and sheet (low), nav bar and scrolled app bar (standard), rest/busy kind containers (high).
-- **On-surface** (#191c20) and **on-surface-variant** (#43474e): text and secondary text. **Outline** (#73777f) for field strokes and outlined buttons; **outline-variant** (#c3c6cf) for chip borders and dividers.
-- **Error** (#ba1a1a, container #ffdad6): destructive text buttons and error states.
-- **Inverse surface** (#2e3135): snackbar only.
+- **Abyss** (#0a0a0a): page canvas, app bar, nav bar, field fill, text on mint and on chalk-filled chips.
+- **Carbon** (#171717): cards, week strip, bottom sheet, snackbar, list-item hover (#1d1d1d).
+- **Graphite** (#222222): the hairline on every container, divider and button outline.
+- **Ash** (#9b9b9b): secondary text, section labels, inactive tabs, placeholders.
+- **Chalk** (#ffffff): primary text, the selected chip fill, the focus label.
+- **Grey ramp** (#e4e4e4 lift glyphs, #6e6e6e link underlines and disabled text, #474747 outlines and busy-day dashes, #333333): achromatic helpers between Ash and Graphite.
+- **Surface steps** (#121212, #1d1d1d, #262626): the role aliases `surface-container`, `-high`, `-highest` for pressed and hover states.
 
-### Heart-rate zones (Wahoo palette)
-Z1 grey (#9e9e9e), Z2 cyan (#29b6e8), Z3 green (#43b02a), Z4 amber (#f2b200), Z5 red (#e53935), with near-black text (#0d0f12) on all of them. Dark mode lifts each to a brighter variant. Used for zone chips in the plan and as the full-screen flood on the ride timer; they match the Wahoo app on purpose.
+### Kind tints (muted, used as faint fills and outlines only)
+- **Ride Cyan** (#6cc6da, container #0e1e22, on-container #c8eaf2): rides. A quiet cousin of Wahoo's Zone 2.
+- **Hockey Amber** (#e2a15f, container #21170d, on-container #f3d6b6): game days.
+- **Lift** is achromatic (#e4e4e4 on Carbon). **Rest and busy** are Ash on Carbon.
+
+### Alert
+- **Alert Red** (#ff6b5e, container #2a1312): the one red, for errors, destructive text buttons and the error snackbar border.
+
+### Heart-rate zones (Wahoo palette, data only)
+Z1 #a8a8a8, Z2 #4fd0ff, Z3 #5fd03f, Z4 #ffc82e, Z5 #ff5a4e, with near-black (#0d0f12) text on all of them. They colour zone chips in the plan and the full-screen ride flood, and match the Wahoo app on purpose.
 
 ### Named Rules
-**The Kind Colour Rule.** A day kind uses its one role everywhere (glyph, container, FAB, chip accent) via the `kind-*` helper classes. Never assign lift, ride or game colour to anything else.
-**The Zone Fidelity Rule.** Zone colours are reserved for heart-rate zones and keep the Wahoo hues so both apps agree.
-**The Role Names Rule.** Components read `var(--md-*)` roles; no raw hex in screens, so dark mode follows for free.
+**The Signal Only Rule.** Mint is a signal: main action fill, active-tab underline, today's circle, live-card border. Never text, never icon colour, never a kind.
+**The Kind Tint Rule.** A day kind uses its tint through `kind-*` helpers (`--k`, `--k-on`, `--k-c`, `--k-on-c`) as a faint container and outline only. Lifting stays achromatic.
+**The Zone Fidelity Rule.** Zone colours belong to heart-rate zones and keep the Wahoo hues so both apps agree. They are never decoration.
+**The One Red Rule.** Red appears only for errors and destructive actions.
+**The Role Names Rule.** Components read `var(--md-*)` and `var(--s-*)`; screens carry no raw hex.
 
 ## Typography
 
-**Display / Body / Label Font:** Roboto Flex (self-hosted variable woff2, latin and latin-ext subsets, weights 100-1000), falling back to Roboto, system-ui, sans-serif.
+**Display / Body / Label Font:** Inter (self-hosted variable woff2, latin and latin-ext subsets), falling back to Segoe UI, system-ui, sans-serif.
 
-**Character:** One family, the Android system voice, with hierarchy from the M3 type scale and weight 400/500 rather than extra faces. Numbers use tabular figures (`.num`) so clocks, weights and dates do not jitter.
+**Character:** One family, an instrument-panel voice. Positive 0.05em tracking on all text gives labels a technical quality; weight 400 carries everything and 500 is reserved for headings, figures and the main action. Nothing heavier than 500.
 
 ### Hierarchy
-- **Display** (400, 45px, 52px): large numeric moments.
-- **Headline** (400, 32/28/24px, 40/36/32px): sheet and hero targets (e.g. 32px target readout).
-- **Title** (22px/400 for app bar and sheet titles; 16px/500 and 14px/500 for list heads and section titles).
-- **Body** (16/14/12px, tracking 0.25/0.25/0.4px): copy, list supporting lines. Subtitles use on-surface-variant.
-- **Label** (14px/500 and 12px/500, 0.5px tracking): buttons, chips, nav labels, week-strip weekday letters.
-- **Ride timer scale:** clock up to 168px (`min(34vw, 168px)`), step label 32px, target 30px, for arm's-length reading.
+- **Display** (500, 44px, 1.1, 0.02em): large numeric moments.
+- **Headline** (500, 32/28/24px, 1.2): readouts and sheet targets.
+- **Title** (500, 20px, 1.4 for app bar and sheet titles; 16px and 14px for list heads).
+- **Body** (400, 15px page default, 1.43; 16/14/12px variants): copy and list lines. Secondary lines are Ash at 13px.
+- **Label** (500, 12px, 0.08em, uppercase): section titles and field labels, always Ash; the way Finances names its figures.
+- **Ride timer scale:** clock up to 168px (`min(34vw, 168px)`), step label 32px, target `min(7vw, 30px)`, for arm's-length reading.
 
 ### Named Rules
-**The Tabular Rule.** Any figure that changes or aligns (clock, weight, date, reps) uses tabular numerals.
+**The Tabular Rule.** Any figure that changes or aligns (clock, weight, reps, date) uses tabular numerals (`.num`).
+**The Two Weights Rule.** Inter 400 and 500 only.
 
 ## Layout
 
-A single centred column capped at 640px with a 16px gutter (`--gutter`). Vertical rhythm in the Today screen is 16px between blocks. The sticky top app bar (min-height 64px) holds title, optional subtitle (date and phase) and trailing actions; the fixed bottom nav is 80px plus the safe-area inset, and content reserves that space. Targets are 48px (`--tap`) with 56px for list rows, fields and the large button; the in-training chip grows to 40px. Check-in chips scroll horizontally without a scrollbar. Immersive screens (workout, ride) drop the nav and use the whole viewport.
+A single centred column capped at 640px with a 16px gutter. The sticky top app bar (min-height 64px) holds a 20px title, an Ash subtitle (date and phase) and trailing actions, on Abyss with a Graphite hairline once scrolled. The fixed bottom tab bar is 72px plus the safe-area inset on Abyss with a Graphite top border; content reserves that space. Targets are 48px, rows 56px, fields 52px, large buttons 52px; workout and ride go larger (64-104px controls). Check-in pills scroll horizontally without a scrollbar. Workout and ride are immersive: no tab bar, whole viewport.
 
 ## Elevation & Depth
 
-Tonal layering first: depth is stepped surface containers (surface, low, standard, high), not shadows. Shadows appear only on things that float above the page.
-
-### Shadow Vocabulary
-- **Sheet** (`box-shadow: 0 -1px 8px var(--md-shadow)`): the bottom sheet panel, over a 32% black scrim.
-- **FAB** (`0 1px 3px var(--md-shadow), 0 4px 8px 3px` at 60% shadow): extended FAB.
-- **Snackbar** (`0 3px 6px var(--md-shadow)`).
+Flat. There are no shadows and no gradients anywhere; depth is a Carbon card on an Abyss canvas bounded by a 1px Graphite hairline, and sheets sit over a 60% black scrim. The only emphasis device is the mint border on the live card. (The ride timer's on-flood zone chip carries a 2px ring in the on-zone colour; that is an outline, not a shadow.)
 
 ### Named Rules
-**The Float Only Rule.** Cards, list rows and the strip are flat tonal surfaces. Only the FAB, sheet and snackbar carry a shadow.
+**The Hairline Rule.** Separation comes from 1px Graphite borders and Carbon-on-Abyss, never from shadow.
 
 ## Shapes
 
-Material 3 shape scale: 4px (fields, snackbar), 8px (chips, zone chips), 12px (week-strip glyphs, inline panels), 16px (cards, strip, FAB), 28px (hero card, sheets, ride plan card), full pill (buttons, nav pill, date circle, progress bars). Buttons are always pills; fields are 4px outlined rectangles with a notched floating label that thickens to 2px primary on focus. Hover and press use a currentColor state layer at 8% and 12% opacity, not colour swaps.
+12px is the minimum container radius: cards, fields, the week strip, glyph tiles, snackbar. 16px for buttons, the FAB, the sheet's top corners and the ride timer's main control. Pills (9999px) for chips, segmented choices, the date circle, icon buttons and progress bars. Fields are plain 12px outlined boxes with the label above, not notched.
 
 ## Components
 
 ### Buttons
-- **Shape:** pill (999px), 40px high, 14px/500 label, 24px side padding (16px left when an icon leads). Large: 56px, 16px label.
-- **Filled:** primary on on-primary; in a kind context `.k` uses the kind colour.
-- **Tonal:** secondary-container; **Outlined:** transparent with 1px outline; **Text:** primary text, 12px padding; **Danger:** error-coloured text.
-- **States:** state layer 8% hover, 12% active; disabled becomes 12% on-surface fill with 38% text.
-- The ride Start button is the large variant in ride teal, 64px high.
+- **Shape:** 16px radius, 40px high, 14px, 18px side padding; large is 52px at 15px.
+- **Filled (the one main action per screen):** Signal Mint fill, Abyss text, weight 500; hover #5fe996.
+- **Outlined / tonal:** transparent, 1px Graphite border, Chalk text; hover border turns Ash.
+- **Text:** Chalk with an underline in #6e6e6e that goes white on hover. **Danger:** Alert Red.
+- **Disabled:** #6e6e6e text, Graphite border, transparent.
 
 ### Chips
-- Filter chips: 32px, 8px radius, 1px outline-variant border, on-surface-variant text. Selected: secondary-container fill, no border, leading check. Backed by a visually hidden checkbox so they work without JS. Used for check-in (Tired, Short on time, Can't today, Sore legs) and a trailing "Something else..." chip.
+Pills, 34px, 1px Graphite border, Ash text. The chosen one is filled white with Abyss text and a leading check. Backed by a visually hidden checkbox so they work without JS. Used for check-in (Tired, Short on time, Can't today, Sore legs) and "Something else...".
 
 ### Cards / Containers
-- **Hero card:** 28px radius, 20px padding, filled with the day kind's container colour, 56px kind icon tile at 16px radius. Rows inside are separated by a 14% on-container hairline.
-- **Surface card / week strip / plan card:** low container, 16px (strip, card) or 28px radius, no border, no shadow.
+- **Surface card:** Carbon, 12px, 1px Graphite, no shadow.
+- **Live card (signature):** tonight's session card with a Signal Mint border; the glyph tile carries the kind's muted tint outline. Rows inside are separated by a 14% on-container hairline.
 
 ### Inputs / Fields
-- Outlined, 56px, 4px radius, 1px outline; label sits on the top border with the surface behind it (`--field-bg`). Focus is a 2px primary border and primary label. Supporting text sits below at 12px. Native select uses a drawn chevron.
+Label above in uppercase Ash 12px, input below: 52px, 12px radius, Abyss fill, 1px Graphite border, 15px text. Focus turns the border Ash and the label Chalk; caret is mint. Supporting text sits below in Ash 12px. Native select uses a drawn Ash chevron.
+
+### Lists and section labels
+Rows are 56px, 16px gaps, head 15px with an Ash 13px supporting line and tabular trailing figure; pressed rows hover to #1d1d1d. Section titles are 12px/500 uppercase Ash with 0.08em tracking.
 
 ### Navigation
-- **Bottom nav:** four destinations (Today, Plan, History, Setup), 80px, surface-container fill, 64x32 pill indicator in secondary-container that scales in on activation, active label weight 700. Hidden on workout and ride.
-- **Top app bar:** sticky, title-l, subtitle in body-m variant, optional back/close icon button; surface at rest, surface-container once scrolled.
+- **Bottom tabs:** four destinations (Today, Plan, History, Setup) on Abyss with a Graphite top border. Inactive Ash, active Chalk at weight 500 with a 3px Signal Mint underline that scales in. Hidden on workout and ride.
+- **Top app bar:** sticky, Abyss, 20px title, Ash subtitle, optional back or close icon button.
 
 ### Week Strip (signature)
-Seven columns on a low container: weekday letter, date number (today in a filled primary circle), and a 36px glyph tile in the kind colour. Game > lift > ride > busy > rest decides the kind; completed days show a check on a solid kind fill; rest is faded, busy has a dashed outline, past days dim to 60%. The whole strip links to Plan.
+Seven columns on a Carbon, Graphite-bordered 12px container: weekday letter, date number (today in a filled mint circle with Abyss text) and a 36px glyph tile. Game, lift, ride show a kind-tint container with a 35% tint outline; completed days fill solid in the kind colour with a check; rest fades to 45%, busy has a dashed outline, past days dim to 60%. The whole strip links to Plan.
 
 ### Bottom Sheet and Snackbar
-- Sheet: native `<dialog>`, 28px top radius, 32x4 drag handle, drag-down to dismiss, rises with emphasized-decelerate 400ms, leaves in 200ms accelerate. Holds forms (adjust, log ride).
-- Snackbar: inverse-surface, 4px radius, auto-dismiss 4-10s, sits above the nav bar; errors use alert role.
+- Sheet: native `<dialog>`, Carbon, 1px Graphite, 16px top radius, 32x4 drag handle, drag down to dismiss, rises 400ms on emphasized-decelerate, leaves in 200ms. Holds forms (adjust, log ride).
+- Snackbar: Carbon, Graphite border, 12px radius, above the tab bar, auto-dismiss 4-10s with a text OK button; errors use the alert role, an Alert Red border and text.
 
 ### Extended FAB
-56px, 16px radius, lives above the nav at right 16px. Takes the kind colour on lift and ride days ("Start workout" / "Start ride"); otherwise primary-container for "Adjust".
+56px, 16px radius, right 16px above the tab bar. On lift and ride days ("Start workout", "Start ride") it is the Signal Mint main action; otherwise an Abyss fill with a #474747 outline for "Adjust". Hover and press use a currentColor layer at 8% and 12%.
 
 ### Ride Timer Flood (signature)
-The ride screen background is the current step's target zone colour with a 600ms colour transition; text is near-black on all zones, controls are 72px pills on a 14% black scrim.
+The ride screen background is the current step's zone colour with a 600ms colour transition; text is near-black on every zone, controls are 72px circles on a 14% black scrim, and the main control is a 104px near-black square (16px radius).
+
+## Motion
+A quiet fade between tabs (90ms out, 180ms in), sheets rise on emphasized-decelerate, the snackbar slides up 16px, the active-tab underline scales in over 250ms, state changes take 150ms. Nothing bounces. Reduced motion collapses durations to 0.01ms.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** colour by kind with the `kind-*` helpers (`--k`, `--k-on`, `--k-c`, `--k-on-c`) so a lift, ride or game reads the same on every screen.
-- **Do** use `var(--md-*)` roles and the `--shape-*` scale; keep light and dark symmetrical.
-- **Do** keep targets at 48px or larger, and larger still (56-72px) in workout and ride.
-- **Do** transition between tabs with the M3 fade-through and keep reduced-motion honoured (durations collapse to 0.01ms).
-- **Do** use drawn Material icons from `Icon.svelte`.
+- **Do** reserve Signal Mint for the main action fill, the active-tab 3px underline, today's circle and the live-card border.
+- **Do** colour days by kind with the `kind-*` helpers, as faint tints and outlines; keep lifting achromatic.
+- **Do** read `var(--md-*)` and `var(--s-*)` roles and the `--shape-*` scale.
+- **Do** keep body at 15px, inputs at 52px and targets at 48px or larger, larger still (64-104px) in workout and ride.
+- **Do** use tabular numerals for every changing figure.
+- **Do** keep zone colours at the Wahoo values.
 
 ### Don't:
-- **Don't** use zone colours or kind colours for decoration.
-- **Don't** add shadows to cards or rows; elevation is for the FAB, sheet and snackbar.
-- **Don't** stack bordered web-style cards; use tonal containers.
-- **Don't** hide the nav on tab screens, or show it on workout and ride.
-- **Don't** use a different type family or swap Roboto Flex for a system display face.
+- **Don't** set text or icons in mint, or use mint as a kind colour.
+- **Don't** add shadows or gradients; separate with Graphite hairlines.
+- **Don't** use a second red, a light theme, or any weight above 500.
+- **Don't** use container radii under 12px or pill-shaped buttons; chips and icon buttons are the only pills.
+- **Don't** use zone or kind colours for decoration.
+- **Don't** show the tab bar on workout and ride, or hide it on the tab screens.

@@ -48,10 +48,10 @@
 		gap: 8px;
 		min-height: 48px;
 		padding: 6px 8px 6px 16px;
-		border-radius: var(--shape-xs);
-		background: var(--md-inverse-surface);
-		color: var(--md-inverse-on-surface);
-		box-shadow: 0 3px 6px var(--md-shadow);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		background: var(--s-carbon);
+		color: var(--s-chalk);
 		animation: snack-in 0.3s var(--ease-emph-decel);
 	}
 	.snackbar.withNav {
@@ -61,8 +61,11 @@
 		flex: 1;
 		padding: 8px 0;
 	}
+	.snackbar.error {
+		border-color: var(--s-alert);
+		color: var(--s-alert);
+	}
 	.dismiss {
-		color: var(--md-inverse-primary);
 		flex: 0 0 auto;
 	}
 	@keyframes snack-in {

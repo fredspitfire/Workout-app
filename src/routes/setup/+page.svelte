@@ -294,13 +294,13 @@
 		content: '';
 		position: absolute;
 		inset: 0;
-		background: var(--md-on-surface);
+		background: var(--s-chalk);
 		opacity: 0;
 		z-index: -1;
 		transition: opacity 0.15s;
 	}
 	.radio:hover::after {
-		opacity: 0.06;
+		opacity: 0.04;
 	}
 	.radio input {
 		appearance: none;
@@ -311,7 +311,7 @@
 		height: 20px;
 		margin: 0 4px 0 0;
 		flex: 0 0 auto;
-		border: 2px solid var(--md-on-surface-variant);
+		border: 1px solid var(--s-ash);
 		border-radius: 50%;
 		cursor: pointer;
 	}
@@ -320,12 +320,12 @@
 		width: 10px;
 		height: 10px;
 		border-radius: 50%;
-		background: var(--md-primary);
+		background: var(--s-chalk);
 		transform: scale(0);
 		transition: transform 0.2s var(--ease-emph-decel);
 	}
 	.radio input:checked {
-		border-color: var(--md-primary);
+		border-color: var(--s-chalk);
 	}
 	.radio input:checked::before {
 		transform: scale(1);
@@ -382,7 +382,7 @@
 		color: var(--md-error);
 	}
 	.ok {
-		color: var(--md-primary);
+		color: var(--s-chalk);
 	}
 	.savebar {
 		position: sticky;
@@ -390,8 +390,8 @@
 		z-index: 10;
 		margin-top: 28px;
 		padding: 12px var(--gutter);
-		background: var(--md-surface-container);
-		border-radius: var(--shape-xl) var(--shape-xl) 0 0;
+		background: var(--s-abyss);
+		border-top: 1px solid var(--s-graphite);
 	}
 	.autosaved {
 		margin-top: 24px;
@@ -427,8 +427,8 @@
 		height: 40px;
 		flex: 0 0 auto;
 		border-radius: var(--shape-full);
-		background: var(--k-c);
-		color: var(--k-on-c);
+		border: 1px solid color-mix(in srgb, var(--k) 40%, var(--s-graphite));
+		color: var(--k);
 	}
 	.row {
 		display: flex;

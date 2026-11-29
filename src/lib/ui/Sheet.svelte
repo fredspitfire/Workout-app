@@ -88,7 +88,7 @@
 		animation: sheet-in 0.4s var(--ease-emph-decel);
 	}
 	.sheet::backdrop {
-		background: rgb(0 0 0 / 0.32);
+		background: rgb(0 0 0 / 0.6);
 		animation: scrim-in 0.3s linear;
 	}
 	.sheet.closing {
@@ -98,15 +98,16 @@
 		animation: scrim-out 0.2s linear forwards;
 	}
 	.panel {
-		--field-bg: var(--md-surface-container-low);
-		background: var(--md-surface-container-low);
+		--field-bg: var(--s-carbon);
+		background: var(--s-carbon);
+		border: 1px solid var(--s-graphite);
+		border-bottom: none;
 		border-radius: var(--shape-xl) var(--shape-xl) 0 0;
 		max-height: 90dvh;
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding-bottom: calc(24px + env(safe-area-inset-bottom));
 		transition: transform 0.25s var(--ease-emph-decel);
-		box-shadow: 0 -1px 8px var(--md-shadow);
 	}
 	.grip {
 		position: sticky;

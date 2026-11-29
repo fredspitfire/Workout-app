@@ -262,8 +262,9 @@
 		display: flex;
 		flex-direction: column;
 		gap: 14px;
-		border-radius: var(--shape-xl);
-		background: var(--md-surface-container-low);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		background: var(--s-carbon);
 	}
 	.plan li {
 		display: flex;
@@ -278,12 +279,12 @@
 		display: inline-grid;
 		place-items: center;
 		flex: 0 0 auto;
-		width: 40px;
-		height: 32px;
-		border-radius: var(--shape-sm);
+		width: 44px;
+		height: 30px;
+		border-radius: var(--shape-full);
 		color: var(--on-zone);
 		font-size: 14px;
-		font-weight: 700;
+		font-weight: 500;
 	}
 	.zchip.onflood {
 		box-shadow: 0 0 0 2px var(--on-zone);
@@ -312,8 +313,6 @@
 	.gobtn {
 		min-height: 64px;
 		font-size: 18px;
-		background: var(--md-ride);
-		color: var(--md-on-ride);
 	}
 
 	/* running: the whole screen is the target zone */
@@ -347,19 +346,20 @@
 	.steplabel {
 		font-size: 32px;
 		line-height: 40px;
-		font-weight: 600;
+		font-weight: 500;
 	}
 	.clock {
 		font-size: min(34vw, 168px);
 		line-height: 1;
-		font-weight: 700;
-		letter-spacing: -0.02em;
+		font-weight: 500;
+		letter-spacing: 0;
 		font-variation-settings: 'wdth' 110;
 	}
 	.tgt {
-		font-size: 30px;
-		line-height: 36px;
-		font-weight: 600;
+		font-size: min(7vw, 30px);
+		line-height: 1.2;
+		font-weight: 500;
+		white-space: nowrap;
 	}
 	.next {
 		display: flex;
@@ -368,7 +368,7 @@
 		margin-top: 20px;
 		font-size: 24px;
 		line-height: 32px;
-		font-weight: 600;
+		font-weight: 500;
 	}
 	.bar {
 		height: 8px;
@@ -423,8 +423,9 @@
 		flex-direction: column;
 		gap: 16px;
 		padding: 20px;
-		border-radius: var(--shape-xl);
-		background: var(--md-surface-container-low);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		background: var(--s-carbon);
 	}
 	.center {
 		display: flex;
@@ -446,8 +447,6 @@
 	}
 	.rpe-chip.selected {
 		padding-left: 0;
-		background: var(--md-primary);
-		color: var(--md-on-primary);
 	}
 	.savef {
 		display: flex;

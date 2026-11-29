@@ -29,8 +29,9 @@
 		gap: 4px;
 		margin: 0 var(--gutter);
 		padding: 8px 4px 12px;
-		border-radius: var(--shape-lg);
-		background: var(--md-surface-container-low);
+		border-radius: 12px;
+		border: 1px solid var(--s-graphite);
+		background: var(--s-carbon);
 		color: inherit;
 		text-decoration: none;
 	}
@@ -56,8 +57,8 @@
 		color: var(--md-on-primary);
 	}
 	.today .wd {
-		color: var(--md-primary);
-		font-weight: 700;
+		color: var(--s-chalk);
+		font-weight: 500;
 	}
 	.glyph {
 		display: grid;
@@ -70,10 +71,11 @@
 	}
 	.glyph.filled {
 		background: var(--k-c);
-		color: var(--k-on-c);
+		border: 1px solid color-mix(in srgb, var(--k) 35%, var(--s-graphite));
+		color: var(--k);
 	}
 	.kind-busy .glyph {
-		border-color: var(--md-outline-variant);
+		border-color: var(--s-grey-3);
 	}
 	.kind-rest .glyph {
 		opacity: 0.45;
