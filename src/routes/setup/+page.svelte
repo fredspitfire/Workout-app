@@ -256,8 +256,21 @@
 					{#if p?.lastWahooError}<span class="li-sup err">{p.lastWahooError}</span>{/if}
 				</span>
 			</div>
+			{@const h = data.wahoo.history}
+			{#if h?.status === 'running'}
+				<p class="body-m variant">
+					Importing your past rides: <span class="num">{h.imported}</span> so far{h.pausedUntil && h.pausedUntil > Date.now()
+						? ` · paused until ${new Date(h.pausedUntil).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })} (Wahoo's hourly limit)`
+						: ''}. It keeps going in the background.
+				</p>
+			{:else if h?.status === 'done'}
+				<p class="body-m variant">Past rides imported: <span class="num">{h.imported}</span>.</p>
+			{/if}
 			<div class="row">
 				<form method="POST" action="?/wahooSync" use:enhance><button class="btn tonal with-icon" type="submit"><Icon name="sync" size={18} />Sync rides now</button></form>
+				{#if !h || h.status === 'done'}
+					<form method="POST" action="?/wahooHistory" use:enhance><button class="btn tonal" type="submit">{h ? 'Re-import past rides' : 'Import all past rides'}</button></form>
+				{/if}
 				<form method="POST" action="?/wahooDisconnect" use:enhance><button class="btn text danger" type="submit">Disconnect</button></form>
 			</div>
 		{/if}

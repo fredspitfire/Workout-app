@@ -139,9 +139,18 @@ export interface WahooApi {
 	download(url: string): Promise<Uint8Array>;
 }
 
-export const wahooApi: WahooApi = {
+/** Paged listing, newest first — used by the one-time history import. */
+export interface WahooHistoryApi extends WahooApi {
+	listPage(page: number, perPage: number): Promise<WahooWorkout[]>;
+}
+
+export const wahooApi: WahooHistoryApi = {
 	async listWorkouts() {
 		const r = await api<{ workouts?: WahooWorkout[] }>('/v1/workouts?page=1&per_page=15');
+		return r.workouts ?? [];
+	},
+	async listPage(page, perPage) {
+		const r = await api<{ workouts?: WahooWorkout[] }>(`/v1/workouts?page=${page}&per_page=${perPage}`);
 		return r.workouts ?? [];
 	},
 	async summary(id) {

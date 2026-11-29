@@ -14,7 +14,7 @@ import { localIso } from '../../engine/dates.ts';
 import type { HrSample } from '../../engine/cardio.ts';
 import { logRide } from '../cardio/rides.ts';
 import { parseFitHr } from './fit.ts';
-import type { WahooApi } from './client.ts';
+import type { WahooApi, WahooWorkout } from './client.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 
@@ -48,62 +48,14 @@ export async function syncWahoo(db: DB, wahoo: WahooApi, now = new Date()): Prom
 			if (seen) continue;
 			const start = new Date(w.starts);
 			if (Number.isNaN(start.getTime())) continue;
-			// Only look back two weeks — older history isn't worth the API calls.
+			// Only look back two weeks — older history comes in through the one-time import.
 			if (now.getTime() - start.getTime() > 14 * 86_400_000) continue;
 
-			const summary = await wahoo.summary(w.id);
-			if (!summary) {
-				out.skipped++;
-				continue; // not processed by Wahoo yet; try again next poll
-			}
-			let samples: HrSample[] | null = null;
-			let fitStart: Date | null = null;
-			let fitDuration = 0;
-			if (summary.file?.url) {
-				try {
-					const fit = parseFitHr(await wahoo.download(summary.file.url));
-					samples = fit.samples;
-					fitStart = fit.start;
-					fitDuration = fit.durationS;
-				} catch (e) {
-					out.notes.push(`Workout ${w.id}: couldn’t read the FIT file (${(e as Error).message}); using the summary only.`);
-				}
-			}
-
-			const date = localIso(start);
-			// The planned ride that day that isn't done yet.
-			const [session] = await db
-				.select()
-				.from(schema.plannedSessions)
-				.where(and(eq(schema.plannedSessions.date, date), eq(schema.plannedSessions.kind, 'cardio'), eq(schema.plannedSessions.status, 'planned')));
-
-			let timerStart: number | null = null;
-			if (session?.phaseLog) {
-				try {
-					timerStart = (JSON.parse(session.phaseLog) as { startedAt: number }[])[0]?.startedAt ?? null;
-				} catch {
-					/* no timer record */
-				}
-			}
-			if (samples && fitStart) samples = alignToTimer(samples, fitStart, timerStart);
-
-			const durationS =
-				num(summary.duration_active_accum) ?? num(summary.duration_total_accum) ?? (fitDuration || (num(w.minutes) ?? 0) * 60);
-
-			const res = await logRide(db, {
-				sessionId: session?.id ?? null,
-				date,
-				startedAt: start.getTime(),
-				durationS,
-				avgHr: samples ? null : num(summary.heart_rate_avg),
-				samples,
-				source: 'wahoo',
-				externalId,
-				note: w.name ?? null
-			});
-			if (res) {
+			const r = await importWorkout(db, wahoo, w);
+			if (r === 'pending') out.skipped++;
+			else if (r) {
 				out.imported++;
-				out.notes.push(...res.notes);
+				out.notes.push(...r.notes);
 			}
 		}
 		await db.update(schema.profile).set({ lastWahooSync: Date.now(), lastWahooError: null }).where(eq(schema.profile.id, 1));
@@ -114,6 +66,73 @@ export async function syncWahoo(db: DB, wahoo: WahooApi, now = new Date()): Prom
 		await db.update(schema.profile).set({ lastWahooError: out.error.slice(0, 300) }).where(eq(schema.profile.id, 1));
 	}
 	return out;
+}
+
+/**
+ * Import one Wahoo workout: summary, FIT heart-rate stream, match to that day's
+ * planned ride (if any), then log it. 'pending' = Wahoo hasn't processed it yet;
+ * null = nothing logged. Costs one rate-limited API call (the summary).
+ */
+export async function importWorkout(
+	db: DB,
+	wahoo: WahooApi,
+	w: WahooWorkout
+): Promise<{ notes: string[] } | 'pending' | null> {
+	const externalId = `wahoo:${w.id}`;
+	const [seen] = await db.select({ id: schema.loggedCardio.id }).from(schema.loggedCardio).where(eq(schema.loggedCardio.externalId, externalId));
+	if (seen) return null;
+	const start = new Date(w.starts);
+	if (Number.isNaN(start.getTime())) return null;
+
+	const notes: string[] = [];
+	const summary = await wahoo.summary(w.id);
+	if (!summary) return 'pending'; // not processed by Wahoo yet; try again later
+	let samples: HrSample[] | null = null;
+	let fitStart: Date | null = null;
+	let fitDuration = 0;
+	if (summary.file?.url) {
+		try {
+			const fit = parseFitHr(await wahoo.download(summary.file.url));
+			samples = fit.samples;
+			fitStart = fit.start;
+			fitDuration = fit.durationS;
+		} catch (e) {
+			notes.push(`Workout ${w.id}: couldn’t read the FIT file (${(e as Error).message}); using the summary only.`);
+		}
+	}
+
+	const date = localIso(start);
+	// The planned ride that day that isn't done yet.
+	const [session] = await db
+		.select()
+		.from(schema.plannedSessions)
+		.where(and(eq(schema.plannedSessions.date, date), eq(schema.plannedSessions.kind, 'cardio'), eq(schema.plannedSessions.status, 'planned')));
+
+	let timerStart: number | null = null;
+	if (session?.phaseLog) {
+		try {
+			timerStart = (JSON.parse(session.phaseLog) as { startedAt: number }[])[0]?.startedAt ?? null;
+		} catch {
+			/* no timer record */
+		}
+	}
+	if (samples && fitStart) samples = alignToTimer(samples, fitStart, timerStart);
+
+	const durationS =
+		num(summary.duration_active_accum) ?? num(summary.duration_total_accum) ?? (fitDuration || (num(w.minutes) ?? 0) * 60);
+
+	const res = await logRide(db, {
+		sessionId: session?.id ?? null,
+		date,
+		startedAt: start.getTime(),
+		durationS,
+		avgHr: samples ? null : num(summary.heart_rate_avg),
+		samples,
+		source: 'wahoo',
+		externalId,
+		note: w.name ?? null
+	});
+	return res ? { notes: [...notes, ...res.notes] } : null;
 }
 
 /** How many Wahoo workouts have been imported (for the setup status line). */

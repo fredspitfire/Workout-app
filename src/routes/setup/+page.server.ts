@@ -6,6 +6,7 @@ import { haAvailable, listCalendars, listNotifyTargets, type HaCalendar } from '
 import { runCalendarSync, runWahooSync } from '$lib/server/jobs';
 import { wahooConfigured, loadTokens, exchangeCode, forgetTokens, redirectUri, redirectNeedsPaste } from '$lib/server/wahoo/client';
 import { wahooImportedCount } from '$lib/server/wahoo/sync';
+import { getHistoryImport, startHistoryImport } from '$lib/server/wahoo/history';
 import { sendTestNotification } from '$lib/server/notify/service';
 import type { PageServerLoad, Actions } from './$types';
 
@@ -51,7 +52,8 @@ export const load: PageServerLoad = async () => {
 		connected: Boolean(await loadTokens()),
 		redirectUri: redirectUri(),
 		needsPaste: redirectNeedsPaste(),
-		imported: await wahooImportedCount(db)
+		imported: await wahooImportedCount(db),
+		history: await getHistoryImport(db)
 	};
 	return { profile: profile ?? null, commitments, equipment, ha, calendars, notifyTargets, haError, busyCalendars, wahoo };
 };
@@ -111,6 +113,11 @@ export const actions: Actions = {
 		const r = await runWahooSync();
 		if (!r) return fail(400, { wahooMsg: 'Wahoo isn’t connected.' });
 		return { wahooMsg: r.error ? `Sync failed: ${r.error}` : `Imported ${r.imported} ride${r.imported === 1 ? '' : 's'}.${r.notes.length ? ' ' + r.notes.join(' ') : ''}` };
+	},
+	wahooHistory: async () => {
+		if (!wahooConfigured() || !(await loadTokens())) return fail(400, { wahooMsg: 'Connect Wahoo first.' });
+		await startHistoryImport(db);
+		return { wahooMsg: 'Importing all your past Wahoo rides in the background. About 90 rides an hour.' };
 	},
 	wahooDisconnect: async () => {
 		await forgetTokens();

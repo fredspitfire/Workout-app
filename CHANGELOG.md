@@ -3,6 +3,15 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.8.0 — 2026-11-29
+
+- **Import all past Wahoo rides** (Setup → Wahoo rides). A one-time background
+  import walks your whole Wahoo history, paced to stay under Wahoo's limits
+  (about 90 rides an hour), and survives restarts. A rate limit pauses it for
+  an hour and it then resumes. Old rides show in History and feed the max-HR check;
+  they never change progression. The regular 30-minute sync still looks back
+  two weeks.
+
 ## 1.7.0 — 2026-11-29
 
 - **New look: "Midnight endurance instrument"** (the Apple Watch Ultra style).

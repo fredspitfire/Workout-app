@@ -5,6 +5,7 @@
  *  - Week check: auto-advance an expired week, every hour.
  *  - Notifications: once a minute, send the pre-session notification when due.
  *  - Wahoo: poll for new rides every 30 min (when connected).
+ *  - Wahoo history import: while one is running, one paced API call every 40 s.
  *
  * Every job catches its own errors and never overlaps itself.
  */
@@ -17,6 +18,13 @@ import { eq } from 'drizzle-orm';
 import { notifyTick, startActionListener } from './notify/service.ts';
 import { wahooConfigured, loadTokens, wahooApi } from './wahoo/client.ts';
 import { syncWahoo, type WahooSyncResult } from './wahoo/sync.ts';
+import { historyImportTick } from './wahoo/history.ts';
+
+/** One paced step of the one-time Wahoo history import (no-op unless one is running). */
+export async function runWahooHistoryTick() {
+	if (!wahooConfigured() || !(await loadTokens())) return null;
+	return historyImportTick(db, wahooApi);
+}
 
 /** Wahoo poll when connected; no-op otherwise. */
 export async function runWahooSync(): Promise<WahooSyncResult | null> {
@@ -80,6 +88,8 @@ export function startJobs() {
 	every('week', 60 * 60_000, () => ensureCurrentWeek(db), 15_000);
 	every('notify', 60_000, () => notifyTick(), 20_000);
 	every('wahoo', 30 * 60_000, runWahooSync, 30_000);
+	// ~90 calls/hour max, under Wahoo's sandbox cap of 100/hour (the 30-min poll uses the rest).
+	every('wahoo-history', 40_000, runWahooHistoryTick, 45_000);
 	startActionListener();
 	for (const j of extra) every(j.name, j.everyMs, j.fn);
 	console.log(`[jobs] started (HA API ${haAvailable() ? 'available' : 'not configured'})`);
