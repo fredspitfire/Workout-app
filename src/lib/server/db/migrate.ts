@@ -263,6 +263,17 @@ export const TABLES: { name: string; ddl: string }[] = [
 	\`note\` text,
 	\`created_at\` integer NOT NULL
 )`
+	},
+	{
+		name: 'body_stats',
+		ddl: `CREATE TABLE IF NOT EXISTS \`body_stats\` (
+	\`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	\`date\` text NOT NULL,
+	\`metric\` text NOT NULL,
+	\`value\` real NOT NULL,
+	\`source\` text DEFAULT 'manual' NOT NULL,
+	\`created_at\` integer NOT NULL
+)`
 	}
 ];
 

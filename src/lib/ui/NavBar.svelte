@@ -5,7 +5,7 @@
 	const tabs: { href: string; label: string; icon: IconName; iconOn: IconName; match: (p: string) => boolean }[] = [
 		{ href: '/', label: 'Today', icon: 'home_outline', iconOn: 'home', match: (p) => p === '/' },
 		{ href: '/plan', label: 'Plan', icon: 'calendar', iconOn: 'calendar', match: (p) => p.startsWith('/plan') },
-		{ href: '/history', label: 'History', icon: 'history', iconOn: 'history', match: (p) => p.startsWith('/history') },
+		{ href: '/history', label: 'History', icon: 'history', iconOn: 'history', match: (p) => p.startsWith('/history') || p.startsWith('/body') },
 		{ href: '/setup', label: 'Setup', icon: 'tune', iconOn: 'tune', match: (p) => p.startsWith('/setup') }
 	];
 </script>

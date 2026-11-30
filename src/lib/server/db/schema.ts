@@ -292,6 +292,20 @@ export const liftHr = sqliteTable('lift_hr', {
 	createdAt: integer('created_at').notNull().$defaultFn(now)
 });
 
+/**
+ * Body stats: one row per metric per day (weight, body fat, tape measurements).
+ * Units are fixed per metric (lb, %, in), see src/lib/body.ts. Display only;
+ * the engine never reads it.
+ */
+export const bodyStats = sqliteTable('body_stats', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	date: text('date').notNull(), // yyyy-mm-dd (local)
+	metric: text('metric').notNull(),
+	value: real('value').notNull(),
+	source: text('source').$type<'manual' | 'jefit_import'>().notNull().default('manual'),
+	createdAt: integer('created_at').notNull().$defaultFn(now)
+});
+
 /** Cardio progression state. One row (id = 1). */
 export const cardioState = sqliteTable('cardio_state', {
 	id: integer('id').primaryKey({ autoIncrement: false }).default(1),

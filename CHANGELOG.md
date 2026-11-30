@@ -3,6 +3,16 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.10.0 — 2026-11-29
+
+- **Body stats.** A new Body page (History → Body) tracks body weight, body fat
+  and tape measurements (waist, chest, shoulders, arms, forearms, thighs,
+  calves, neck, hips). It has a big current-weight figure, a weight trend chart
+  (3 months, 1 year, all), the change since you started, and every entry with
+  delete. Log from the blue Log button; blanks are skipped and your last values
+  show as hints. Your JEFIT body-stat history comes in once. Display only; the
+  engine doesn't use it.
+
 ## 1.9.0 — 2026-11-29
 
 - **Heart rate on lifting days.** A Wahoo "Strength" workout (the TICKR strap

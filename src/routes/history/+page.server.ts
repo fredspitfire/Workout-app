@@ -1,5 +1,6 @@
 import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from '$lib/server/db';
+import { latestWeight } from '$lib/server/body/stats';
 import type { PageServerLoad } from './$types';
 
 const PAGE = 40;
@@ -18,7 +19,8 @@ export const load: PageServerLoad = async ({ url }) => {
 		ORDER BY date DESC LIMIT ${n + 1}`);
 	const hasMore = all.length > n;
 	const dates = all.slice(0, n).map((r) => r.date);
-	if (dates.length === 0) return { days: [], hasMore: false, n };
+	const body = await latestWeight(db);
+	if (dates.length === 0) return { days: [], hasMore: false, n, body };
 	const rides = await db.select().from(schema.loggedCardio).where(inArray(schema.loggedCardio.date, dates));
 	const liftHr = await db.select().from(schema.liftHr).where(inArray(schema.liftHr.date, dates));
 	const rideView = (r: (typeof rides)[number]) => ({
@@ -79,5 +81,5 @@ export const load: PageServerLoad = async ({ url }) => {
 		};
 	});
 
-	return { days, hasMore, n };
+	return { days, hasMore, n, body };
 };
