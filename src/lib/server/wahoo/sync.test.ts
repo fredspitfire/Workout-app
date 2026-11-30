@@ -89,10 +89,17 @@ describe('syncWahoo', () => {
 		expect(logged.sessionId).toBeNull();
 	});
 
-	it('skips non-ride workouts like strength sessions, and cleans up old ones', async () => {
+	it('files strength sessions as lift heart rate, not rides, and cleans up old ones', async () => {
 		const api = fakeApi([{ id: 888, starts: start.toISOString(), name: 'Strength ' }], rideFit(start));
 		await syncWahoo(db, api, new Date('2026-12-02T22:00:00'));
 		expect(await db.select().from(schema.loggedCardio)).toHaveLength(0);
+		const [hr] = await db.select().from(schema.liftHr);
+		expect(hr).toMatchObject({ date: '2026-12-02', externalId: 'wahoo:888', note: 'Strength' });
+		expect(hr.avgHr).toBeGreaterThan(0);
+		expect(hr.maxHr).toBeGreaterThanOrEqual(hr.avgHr!);
+		// a second sync doesn't add it again
+		await syncWahoo(db, api, new Date('2026-12-02T22:30:00'));
+		expect(await db.select().from(schema.liftHr)).toHaveLength(1);
 		await db.insert(schema.loggedCardio).values([
 			{ date: '2025-01-01', durationS: 600, source: 'wahoo', externalId: 'wahoo:1', note: 'Strength ', kind: 'other' },
 			{ date: '2025-01-02', durationS: 600, source: 'wahoo', externalId: 'wahoo:2', note: 'Indoor Cycling', kind: 'other' }

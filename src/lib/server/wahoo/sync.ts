@@ -39,14 +39,14 @@ export function alignToTimer(samples: HrSample[], fitStart: Date, timerStartMs: 
 }
 
 /**
- * Wahoo workouts that aren't rides (e.g. a lifting session recorded with the
- * TICKR strap). Owner-requested 2026-11-29. Judged from the name in the
- * workout list, so skipping one costs no API call.
+ * Wahoo workouts that aren't rides: a lifting session recorded with the TICKR
+ * strap. Owner-requested 2026-11-29. Judged from the name in the workout list.
+ * These go to `lift_hr` (heart rate shown with that day's lifts), never to rides.
  */
 const NOT_A_RIDE = /strength/i;
 export const isNonRide = (w: Pick<WahooWorkout, 'name'>): boolean => NOT_A_RIDE.test(w.name ?? '');
 
-/** Remove non-ride Wahoo workouts imported before the filter existed. Idempotent. */
+/** Remove non-ride Wahoo workouts filed as rides before the filter existed. Idempotent. */
 export async function removeNonRides(db: DB): Promise<number> {
 	const gone = await db
 		.delete(schema.loggedCardio)
@@ -99,7 +99,7 @@ export async function importWorkout(
 	const externalId = `wahoo:${w.id}`;
 	const [seen] = await db.select({ id: schema.loggedCardio.id }).from(schema.loggedCardio).where(eq(schema.loggedCardio.externalId, externalId));
 	if (seen) return null;
-	if (isNonRide(w)) return null;
+	if (isNonRide(w)) return importLiftHr(db, wahoo, w);
 	const start = new Date(w.starts);
 	if (Number.isNaN(start.getTime())) return null;
 
@@ -152,6 +152,48 @@ export async function importWorkout(
 		note: w.name ?? null
 	});
 	return res ? { notes: [...notes, ...res.notes] } : null;
+}
+
+/**
+ * A Wahoo strength workout: keep its heart rate (duration, average, max) for
+ * that day's lifting session. Same API cost as a ride (one summary call).
+ */
+async function importLiftHr(db: DB, wahoo: WahooApi, w: WahooWorkout): Promise<{ notes: string[] } | 'pending' | null> {
+	const externalId = `wahoo:${w.id}`;
+	const [seen] = await db.select({ id: schema.liftHr.id }).from(schema.liftHr).where(eq(schema.liftHr.externalId, externalId));
+	if (seen) return null;
+	const start = new Date(w.starts);
+	if (Number.isNaN(start.getTime())) return null;
+	const summary = await wahoo.summary(w.id);
+	if (!summary) return 'pending';
+
+	let bpm: number[] = [];
+	let fitDuration = 0;
+	if (summary.file?.url) {
+		try {
+			const fit = parseFitHr(await wahoo.download(summary.file.url));
+			bpm = fit.samples.map((s) => s.bpm).filter((b) => b > 0);
+			fitDuration = fit.durationS;
+		} catch {
+			/* summary only */
+		}
+	}
+	const durationS =
+		num(summary.duration_active_accum) ?? num(summary.duration_total_accum) ?? (fitDuration || (num(w.minutes) ?? 0) * 60);
+	const avgHr = bpm.length ? Math.round(bpm.reduce((a, b) => a + b, 0) / bpm.length) : num(summary.heart_rate_avg);
+	const maxHr = bpm.length ? Math.max(...bpm) : null;
+
+	await db.insert(schema.liftHr).values({
+		date: localIso(start),
+		startedAt: start.getTime(),
+		durationS: Math.round(durationS),
+		avgHr: avgHr === null ? null : Math.round(avgHr),
+		maxHr,
+		source: 'wahoo',
+		externalId,
+		note: w.name?.trim() || null
+	});
+	return { notes: [] };
 }
 
 /** How many Wahoo workouts have been imported (for the setup status line). */

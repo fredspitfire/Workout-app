@@ -1,17 +1,26 @@
-import { asc, desc, eq, inArray } from 'drizzle-orm';
+import { asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { db, schema } from '$lib/server/db';
 import type { PageServerLoad } from './$types';
 
-/** Recent training days, each with its exercises and logged sets (app + imported). */
-export const load: PageServerLoad = async () => {
-	const dateRows = await db
-		.selectDistinct({ date: schema.loggedSets.date })
-		.from(schema.loggedSets)
-		.orderBy(desc(schema.loggedSets.date))
-		.limit(40);
-	const rides = await db.select().from(schema.loggedCardio).orderBy(desc(schema.loggedCardio.date)).limit(40);
-	const dates = [...new Set([...dateRows.map((r) => r.date), ...rides.map((r) => r.date)])].sort().reverse().slice(0, 40);
-	if (dates.length === 0) return { days: [] };
+const PAGE = 40;
+const MAX_DAYS = 2000;
+
+/**
+ * Recent training days, each with its exercises and logged sets (app + imported),
+ * rides, and any heart rate recorded while lifting. `?n=` loads more days
+ * ("Show older days").
+ */
+export const load: PageServerLoad = async ({ url }) => {
+	const n = Math.min(MAX_DAYS, Math.max(PAGE, Number(url.searchParams.get('n')) || PAGE));
+	// Every training date, newest first: lifts, rides, or lift heart rate.
+	const all = await db.all<{ date: string }>(sql`
+		SELECT date FROM logged_sets UNION SELECT date FROM logged_cardio UNION SELECT date FROM lift_hr
+		ORDER BY date DESC LIMIT ${n + 1}`);
+	const hasMore = all.length > n;
+	const dates = all.slice(0, n).map((r) => r.date);
+	if (dates.length === 0) return { days: [], hasMore: false, n };
+	const rides = await db.select().from(schema.loggedCardio).where(inArray(schema.loggedCardio.date, dates));
+	const liftHr = await db.select().from(schema.liftHr).where(inArray(schema.liftHr.date, dates));
 	const rideView = (r: (typeof rides)[number]) => ({
 		kind: r.kind,
 		minutes: Math.round(r.durationS / 60),
@@ -63,9 +72,12 @@ export const load: PageServerLoad = async () => {
 				name: e.name,
 				minutes: Math.round(e.sets.reduce((t, s) => t + (s.reps || 0), 0) / 60)
 			})),
-			rides: rides.filter((r) => r.date === date).map(rideView)
+			rides: rides.filter((r) => r.date === date).map(rideView),
+			liftHr: liftHr
+				.filter((h) => h.date === date)
+				.map((h) => ({ minutes: Math.round(h.durationS / 60), avgHr: h.avgHr, maxHr: h.maxHr, source: h.source }))
 		};
 	});
 
-	return { days };
+	return { days, hasMore, n };
 };

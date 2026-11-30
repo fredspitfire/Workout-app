@@ -273,6 +273,25 @@ export const loggedCardio = sqliteTable('logged_cardio', {
 	createdAt: integer('created_at').notNull().$defaultFn(now)
 });
 
+/**
+ * Heart rate recorded during a lifting session — e.g. a Wahoo "Strength"
+ * workout from the TICKR strap. Linked to that day's lifts by date and shown in
+ * History. Display only: the engine never reads it.
+ */
+export const liftHr = sqliteTable('lift_hr', {
+	id: integer('id').primaryKey({ autoIncrement: true }),
+	date: text('date').notNull(), // yyyy-mm-dd (local)
+	startedAt: integer('started_at'), // epoch ms
+	durationS: integer('duration_s').notNull(),
+	avgHr: integer('avg_hr'),
+	maxHr: integer('max_hr'),
+	source: text('source').$type<'wahoo'>().notNull().default('wahoo'),
+	/** Wahoo workout id — so a re-sync never imports it twice. */
+	externalId: text('external_id'),
+	note: text('note'),
+	createdAt: integer('created_at').notNull().$defaultFn(now)
+});
+
 /** Cardio progression state. One row (id = 1). */
 export const cardioState = sqliteTable('cardio_state', {
 	id: integer('id').primaryKey({ autoIncrement: false }).default(1),

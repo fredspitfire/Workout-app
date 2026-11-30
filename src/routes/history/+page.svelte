@@ -4,9 +4,6 @@
 
 	let { data } = $props();
 
-	const PAGE = 10;
-	let shown = $state(PAGE);
-
 	const dayName = (date: string) =>
 		new Date(date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 	const compact = (sets: { weight: number; reps: number }[]) =>
@@ -29,6 +26,8 @@
 		]
 			.filter(Boolean)
 			.join(' · ');
+	const hrDetail = (h: Day['liftHr'][number]) =>
+		[`${h.minutes} min`, h.avgHr ? `avg ${h.avgHr}` : null, h.maxHr ? `max ${h.maxHr} bpm` : null].filter(Boolean).join(' · ');
 	const imported = (d: Day) => d.exercises.length > 0 && d.exercises.every((e) => e.source === 'jefit_import');
 </script>
 
@@ -44,7 +43,7 @@
 			<p class="body-m variant">Finished workouts and rides show up here.</p>
 		</div>
 	{:else}
-		{#each data.days.slice(0, shown) as day}
+		{#each data.days as day}
 			<section class="day">
 				<h2 class="dayhead title-s">{dayName(day.date)}</h2>
 				<div class="daycard">
@@ -66,12 +65,15 @@
 							</span>
 						</div>
 					{/each}
-					{#if day.exercises.length}
+					{#if day.exercises.length || day.liftHr.length}
 						<div class="session kind-lift">
 							<span class="lead"><Icon name="lift" size={20} /></span>
 							<span class="s-text">
-								<span class="title-m">Lift · {day.exercises.length} exercise{day.exercises.length === 1 ? '' : 's'}</span>
+								<span class="title-m">Lift{day.exercises.length ? ` · ${day.exercises.length} exercise${day.exercises.length === 1 ? '' : 's'}` : ''}</span>
 								{#if imported(day)}<span class="body-m variant">Imported from JEFIT</span>{/if}
+								{#each day.liftHr as h}
+									<span class="body-m variant num hr"><Icon name="heart" size={16} />{hrDetail(h)}{h.source === 'wahoo' ? ' · from Wahoo' : ''}</span>
+								{/each}
 							</span>
 						</div>
 						<ul class="exrows">
@@ -86,9 +88,9 @@
 				</div>
 			</section>
 		{/each}
-		{#if shown < data.days.length}
+		{#if data.hasMore}
 			<div class="more">
-				<button class="btn tonal" type="button" onclick={() => (shown += PAGE)}>Show older days</button>
+				<a class="btn tonal" href="?n={data.n + 40}" data-sveltekit-noscroll data-sveltekit-replacestate>Show older days</a>
 			</div>
 		{/if}
 	{/if}
@@ -129,6 +131,11 @@
 		display: flex;
 		flex-direction: column;
 		min-width: 0;
+	}
+	.hr {
+		display: inline-flex;
+		align-items: center;
+		gap: 4px;
 	}
 	.lead {
 		display: grid;

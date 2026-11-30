@@ -3,6 +3,15 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.9.0 — 2026-11-29
+
+- **Heart rate on lifting days.** A Wahoo "Strength" workout (the TICKR strap
+  worn while lifting) is now kept as that day's lifting heart rate: History
+  shows duration, average and max under the day's lifts. Display only; the
+  engine never uses it, and it doesn't count as a ride.
+- **History reaches all the way back.** "Show older days" now loads 40 more days
+  from the server each time, instead of stopping at the latest 40.
+
 ## 1.8.1 — 2026-11-29
 
 - **Wahoo strength sessions are no longer filed as rides.** Workouts named

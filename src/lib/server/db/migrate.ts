@@ -248,6 +248,21 @@ export const TABLES: { name: string; ddl: string }[] = [
 	\`key\` text PRIMARY KEY NOT NULL,
 	\`value\` text NOT NULL
 )`
+	},
+	{
+		name: 'lift_hr',
+		ddl: `CREATE TABLE IF NOT EXISTS \`lift_hr\` (
+	\`id\` integer PRIMARY KEY AUTOINCREMENT NOT NULL,
+	\`date\` text NOT NULL,
+	\`started_at\` integer,
+	\`duration_s\` integer NOT NULL,
+	\`avg_hr\` integer,
+	\`max_hr\` integer,
+	\`source\` text DEFAULT 'wahoo' NOT NULL,
+	\`external_id\` text,
+	\`note\` text,
+	\`created_at\` integer NOT NULL
+)`
 	}
 ];
 
