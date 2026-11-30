@@ -5,7 +5,7 @@ import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import * as schema from '../db/schema.ts';
 import { testDb, type TestDb } from '../../../test/db.ts';
 import { generatePlan } from '../plan/generatePlan.ts';
-import { syncWahoo, alignToTimer } from './sync.ts';
+import { syncWahoo, alignToTimer, removeNonRides } from './sync.ts';
 import type { WahooApi } from './client.ts';
 
 let t: TestDb;
@@ -19,7 +19,7 @@ function rideFit(start: Date, minutes = 32): Uint8Array {
 	return enc.close();
 }
 
-function fakeApi(workouts: { id: number; starts: string }[], fit: Uint8Array): WahooApi & { calls: string[] } {
+function fakeApi(workouts: { id: number; starts: string; name?: string }[], fit: Uint8Array): WahooApi & { calls: string[] } {
 	const calls: string[] = [];
 	return {
 		calls,
@@ -87,6 +87,18 @@ describe('syncWahoo', () => {
 		const [logged] = await db.select().from(schema.loggedCardio);
 		expect(logged.kind).toBe('other');
 		expect(logged.sessionId).toBeNull();
+	});
+
+	it('skips non-ride workouts like strength sessions, and cleans up old ones', async () => {
+		const api = fakeApi([{ id: 888, starts: start.toISOString(), name: 'Strength ' }], rideFit(start));
+		await syncWahoo(db, api, new Date('2026-12-02T22:00:00'));
+		expect(await db.select().from(schema.loggedCardio)).toHaveLength(0);
+		await db.insert(schema.loggedCardio).values([
+			{ date: '2025-01-01', durationS: 600, source: 'wahoo', externalId: 'wahoo:1', note: 'Strength ', kind: 'other' },
+			{ date: '2025-01-02', durationS: 600, source: 'wahoo', externalId: 'wahoo:2', note: 'Indoor Cycling', kind: 'other' }
+		] as never);
+		expect(await removeNonRides(db)).toBe(1);
+		expect((await db.select().from(schema.loggedCardio)).map((r) => r.note)).toEqual(['Indoor Cycling']);
 	});
 
 	it('records an API failure without throwing', async () => {

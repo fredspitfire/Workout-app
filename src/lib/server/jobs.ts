@@ -17,7 +17,7 @@ import * as schema from './db/schema.ts';
 import { eq } from 'drizzle-orm';
 import { notifyTick, startActionListener } from './notify/service.ts';
 import { wahooConfigured, loadTokens, wahooApi } from './wahoo/client.ts';
-import { syncWahoo, type WahooSyncResult } from './wahoo/sync.ts';
+import { syncWahoo, removeNonRides, type WahooSyncResult } from './wahoo/sync.ts';
 import { historyImportTick } from './wahoo/history.ts';
 
 /** One paced step of the one-time Wahoo history import (no-op unless one is running). */
@@ -84,6 +84,7 @@ export function registerJob(job: Job) {
 export function startJobs() {
 	if (started) return;
 	started = true;
+	removeNonRides(db).catch((e) => console.error('[wahoo] non-ride cleanup failed:', (e as Error).message));
 	every('calendar', 30 * 60_000, runCalendarSync, 10_000);
 	every('week', 60 * 60_000, () => ensureCurrentWeek(db), 15_000);
 	every('notify', 60_000, () => notifyTick(), 20_000);

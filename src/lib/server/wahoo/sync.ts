@@ -8,7 +8,7 @@
  * is kept as an "other" workout (shows in History, doesn't touch progression).
  */
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
-import { and, eq, like } from 'drizzle-orm';
+import { and, eq, like, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import { localIso } from '../../engine/dates.ts';
 import type { HrSample } from '../../engine/cardio.ts';
@@ -36,6 +36,24 @@ export function alignToTimer(samples: HrSample[], fitStart: Date, timerStartMs: 
 	const offset = Math.round((timerStartMs - fitStart.getTime()) / 1000);
 	if (Math.abs(offset) > 30 * 60) return samples; // implausible — keep the recording's own clock
 	return samples.map((s) => ({ t: s.t - offset, bpm: s.bpm })).filter((s) => s.t >= 0);
+}
+
+/**
+ * Wahoo workouts that aren't rides (e.g. a lifting session recorded with the
+ * TICKR strap). Owner-requested 2026-11-29. Judged from the name in the
+ * workout list, so skipping one costs no API call.
+ */
+const NOT_A_RIDE = /strength/i;
+export const isNonRide = (w: Pick<WahooWorkout, 'name'>): boolean => NOT_A_RIDE.test(w.name ?? '');
+
+/** Remove non-ride Wahoo workouts imported before the filter existed. Idempotent. */
+export async function removeNonRides(db: DB): Promise<number> {
+	const gone = await db
+		.delete(schema.loggedCardio)
+		.where(and(like(schema.loggedCardio.externalId, 'wahoo:%'), sql`lower(coalesce(${schema.loggedCardio.note}, '')) like '%strength%'`))
+		.returning({ id: schema.loggedCardio.id });
+	if (gone.length) console.log(`[wahoo] removed ${gone.length} non-ride workout(s)`);
+	return gone.length;
 }
 
 export async function syncWahoo(db: DB, wahoo: WahooApi, now = new Date()): Promise<WahooSyncResult> {
@@ -81,6 +99,7 @@ export async function importWorkout(
 	const externalId = `wahoo:${w.id}`;
 	const [seen] = await db.select({ id: schema.loggedCardio.id }).from(schema.loggedCardio).where(eq(schema.loggedCardio.externalId, externalId));
 	if (seen) return null;
+	if (isNonRide(w)) return null;
 	const start = new Date(w.starts);
 	if (Number.isNaN(start.getTime())) return null;
 

@@ -3,6 +3,12 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.8.1 — 2026-11-29
+
+- **Wahoo strength sessions are no longer filed as rides.** Workouts named
+  "Strength" (a lifting session recorded with the heart-rate strap) are skipped
+  on import, and the ones already imported are removed at startup.
+
 ## 1.8.0 — 2026-11-29
 
 - **Import all past Wahoo rides** (Setup → Wahoo rides). A one-time background
