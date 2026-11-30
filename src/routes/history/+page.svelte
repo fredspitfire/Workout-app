@@ -36,18 +36,6 @@
 <AppBar title="History" subtitle={data.days.length ? `Your last ${data.days.length} training days` : undefined} />
 
 <main>
-	<a class="bodycard" href="/body">
-		<span class="lead"><Icon name="scale" size={20} /></span>
-		<span class="s-text">
-			<span class="title-m">Body</span>
-			<span class="body-m variant num">
-				{data.body
-					? `${Number(data.body.value.toFixed(1))} lb · ${new Date(data.body.date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`
-					: 'Track weight and measurements'}
-			</span>
-		</span>
-		<Icon name="chevron" size={20} />
-	</a>
 	{#if data.days.length === 0}
 		<div class="empty">
 			<span class="empty-icon"><Icon name="history" size={32} /></span>
@@ -113,24 +101,6 @@
 		max-width: 640px;
 		margin: 0 auto;
 		padding: 0 var(--gutter);
-	}
-	.bodycard {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-		min-height: 72px;
-		margin-top: 8px;
-		padding: 8px 16px;
-		border-radius: var(--shape-lg);
-		background: var(--c-card);
-		color: var(--c-ink);
-		text-decoration: none;
-	}
-	.bodycard .s-text {
-		flex: 1;
-	}
-	.bodycard:active {
-		background: var(--c-raised);
 	}
 	.dayhead {
 		position: sticky;

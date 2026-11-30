@@ -5,7 +5,8 @@
 	const tabs: { href: string; label: string; icon: IconName; iconOn: IconName; match: (p: string) => boolean }[] = [
 		{ href: '/', label: 'Today', icon: 'home_outline', iconOn: 'home', match: (p) => p === '/' },
 		{ href: '/plan', label: 'Plan', icon: 'calendar', iconOn: 'calendar', match: (p) => p.startsWith('/plan') },
-		{ href: '/history', label: 'History', icon: 'history', iconOn: 'history', match: (p) => p.startsWith('/history') || p.startsWith('/body') },
+		{ href: '/progress', label: 'Progress', icon: 'trending', iconOn: 'trending', match: (p) => p.startsWith('/progress') || p.startsWith('/body') },
+		{ href: '/history', label: 'History', icon: 'history', iconOn: 'history', match: (p) => p.startsWith('/history') },
 		{ href: '/setup', label: 'Setup', icon: 'tune', iconOn: 'tune', match: (p) => p.startsWith('/setup') }
 	];
 </script>
@@ -28,7 +29,7 @@
 		bottom: 0;
 		z-index: 30;
 		display: grid;
-		grid-template-columns: repeat(4, 1fr);
+		grid-template-columns: repeat(5, 1fr);
 		height: calc(var(--nav-h) + env(safe-area-inset-bottom));
 		padding: 10px max(8px, calc((100% - 640px) / 2)) calc(12px + env(safe-area-inset-bottom));
 		background: rgb(0 0 0 / 0.92);

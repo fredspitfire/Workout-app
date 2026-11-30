@@ -3,6 +3,7 @@
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
+	import LineChart from '$lib/ui/LineChart.svelte';
 	import { BODY_METRICS, METRIC, fmtBody, type BodyMetric } from '$lib/body';
 	import { addDays } from '$lib/engine/dates';
 
@@ -36,32 +37,11 @@
 	const activeRange = $derived(range ?? (RANGES.find((r) => inRange(r.id).length >= 3)?.id ?? 'all'));
 	const pts = $derived(inRange(activeRange));
 
-	const W = 320;
-	const H = 120;
-	const chart = $derived.by(() => {
-		if (pts.length < 2) return null;
-		const t = (d: string) => new Date(d + 'T00:00:00').getTime();
-		const t0 = t(pts[0].date);
-		const t1 = t(pts[pts.length - 1].date);
-		const vals = pts.map((p) => p.value);
-		let lo = Math.min(...vals);
-		let hi = Math.max(...vals);
-		if (hi - lo < 2) {
-			const mid = (hi + lo) / 2;
-			lo = mid - 1;
-			hi = mid + 1;
-		}
-		const x = (d: string) => (t1 === t0 ? W / 2 : ((t(d) - t0) / (t1 - t0)) * W);
-		const y = (v: number) => 8 + (1 - (v - lo) / (hi - lo)) * (H - 16);
-		const line = pts.map((p) => `${x(p.date).toFixed(1)},${y(p.value).toFixed(1)}`).join(' ');
-		const last = pts[pts.length - 1];
-		return { line, lo, hi, lastX: x(last.date), lastY: y(last.value), from: pts[0].date, to: last.date };
-	});
 </script>
 
 <svelte:head><title>Body · Coach</title></svelte:head>
 
-<AppBar title="Body" subtitle="Weight and measurements" nav="/history" />
+<AppBar title="Body" subtitle="Weight and measurements" nav="/progress" />
 
 <main>
 	{#if data.metrics.length === 0}
@@ -81,18 +61,8 @@
 						.join(' · ')}
 				</p>
 
-				{#if chart}
-					<svg class="chart" viewBox="0 0 {W} {H}" preserveAspectRatio="none" role="img" aria-label="Body weight from {dayShort(chart.from)} to {dayShort(chart.to)}, between {fmtBody('weight', chart.lo)} and {fmtBody('weight', chart.hi)} lb">
-						<line class="grid" x1="0" x2={W} y1="8" y2="8" />
-						<line class="grid" x1="0" x2={W} y1={H - 8} y2={H - 8} />
-						<polyline points={chart.line} />
-						<circle cx={chart.lastX} cy={chart.lastY} r="4" />
-					</svg>
-					<div class="axis body-s variant num">
-						<span>{dayShort(chart.from)}</span>
-						<span>{fmtBody('weight', chart.lo)}–{fmtBody('weight', chart.hi)} lb</span>
-						<span>{dayShort(chart.to)}</span>
-					</div>
+				{#if data.weight.length > 1}
+					<LineChart points={pts} fmt={(v) => fmtBody('weight', v)} unit="lb" label="Body weight" />
 					<div class="chips" role="group" aria-label="Chart range">
 						{#each RANGES as r}
 							<button type="button" class="chip" class:selected={activeRange === r.id} aria-pressed={activeRange === r.id} onclick={() => (range = r.id)}>{r.label}</button>
@@ -223,35 +193,6 @@
 		font-weight: 600;
 		color: var(--c-muted);
 		letter-spacing: 0;
-	}
-	.chart {
-		display: block;
-		width: 100%;
-		height: 140px;
-		margin-top: 20px;
-		overflow: visible;
-	}
-	.chart polyline {
-		fill: none;
-		stroke: var(--c-ink);
-		stroke-width: 2;
-		stroke-linejoin: round;
-		stroke-linecap: round;
-		vector-effect: non-scaling-stroke;
-	}
-	.chart circle {
-		fill: var(--c-ink);
-	}
-	.chart .grid {
-		stroke: var(--c-line);
-		stroke-width: 1;
-		vector-effect: non-scaling-stroke;
-	}
-	.axis {
-		display: flex;
-		justify-content: space-between;
-		gap: 8px;
-		margin-top: 8px;
 	}
 	.chips {
 		display: flex;

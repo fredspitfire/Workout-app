@@ -5,6 +5,7 @@
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
+	import { beats, addToBests, e1rm, fmtLb, type PrKind, fmt1rm } from '$lib/progress';
 
 	let finishSheet = $state<Sheet>();
 
@@ -28,7 +29,13 @@
 	}
 
 	let log = $state(
-		exercises.map((ex) => ({ done: [] as { weight: number; reps: number }[], complete: false, straightWeight: ex.topWeight }))
+		exercises.map((ex) => ({
+			done: [] as { weight: number; reps: number; pr?: PrKind[] }[],
+			complete: false,
+			straightWeight: ex.topWeight,
+			/** the latest record beaten on this lift, in words */
+			prMsg: ''
+		}))
 	);
 
 	// Which exercise is on screen (one at a time). Starts on the first to do.
@@ -98,8 +105,23 @@
 		const r = Number(inputReps);
 		if (!Number.isFinite(w) || !Number.isFinite(r) || r < 0) return;
 
-		log[i].done = [...log[i].done, { weight: w, reps: r }];
-		navigator.vibrate?.(25); // haptic tick, like a native stepper
+		// Live PR check: all-time bests before today, plus the sets already done today.
+		const base = data.bests[ex.exerciseId];
+		const before = base ? log[i].done.reduce(addToBests, base) : null;
+		const pr = beats(before, { weight: w, reps: r });
+		log[i].done = [...log[i].done, { weight: w, reps: r, pr }];
+		if (pr.length && before) {
+			log[i].prMsg = pr
+				.map((k) =>
+					k === 'e1rm'
+						? `est. 1RM ${fmt1rm(e1rm(w, r))} lb, was ${fmt1rm(before.e1rm)}`
+						: k === 'weight'
+							? `heaviest ${fmtLb(w)} lb, was ${fmtLb(before.weight)}`
+							: `${r} reps, was ${before.reps}`
+				)
+				.join(' · ');
+			navigator.vibrate?.([30, 60, 30]);
+		} else navigator.vibrate?.(25); // haptic tick, like a native stepper
 		if (ex.type === 'straight') {
 			const adj = intraSessionAdjust(log[i].straightWeight, log[i].done, { min: ex.repMin, max: ex.repMax }, { increment: ex.increment, stallLimit: 2 });
 			if (adj !== null) log[i].straightWeight = adj;
@@ -208,9 +230,12 @@
 		{#if st.done.length > 0}
 			<div class="logged">
 				{#each st.done as s, k}
-					<span class="setchip num" class:miss={s.reps < ex.repMin}><span class="label-m">{k + 1}</span>{s.weight} × {s.reps}</span>
+					<span class="setchip num" class:miss={s.reps < ex.repMin}><span class="label-m">{k + 1}</span>{s.weight} × {s.reps}{#if s.pr?.length}<span class="prtag">PR</span>{/if}</span>
 				{/each}
 			</div>
+			{#if st.prMsg}
+				<p class="prnote body-m num" role="status"><Icon name="trophy" size={20} /><span><strong>New record</strong> · {st.prMsg}</span></p>
+			{/if}
 		{/if}
 
 		{#if !st.complete}
@@ -355,6 +380,25 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
+	}
+	.prtag {
+		padding: 1px 6px;
+		font-size: 12px;
+		line-height: 16px;
+		font-weight: 600;
+		border-radius: var(--shape-xs);
+		background: var(--c-ink);
+		color: var(--c-bg);
+	}
+	.prnote {
+		display: flex;
+		align-items: flex-start;
+		gap: 8px;
+		margin: 12px 0 0;
+		color: var(--c-ink);
+	}
+	.prnote strong {
+		font-weight: 600;
 	}
 	.warmup {
 		margin-top: 16px;

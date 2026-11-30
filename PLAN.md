@@ -121,6 +121,7 @@ sets → finish (one transaction) → `advanceWeek` (advance the phase or extend
 | 6 | ~1000-exercise catalog (free-exercise-db, deduped, equipment-matched), AI exercise selection, natural-language tweaks |
 | 7 | Week-to-week progression, **missed-workout phase extension**, **dated hockey games** |
 | 8 | Nightly SQLite backups, graceful error handling, security audit + input validation, HA add-on deploy (**live**), CI + engine tests |
+| Extras | Body stats (1.10). **Progress tab** (1.11): live PR badge while lifting, per-lift records and charts, sets per muscle vs plan, training calendar + weekly streak, month/year reviews |
 
 ---
 
@@ -517,7 +518,7 @@ inside this app becomes a must-have.
 
 ### Backlog / ideas
 
-- Weekly summary (volume, PRs, phase progress), possibly as an HA notification.
+- Weekly summary as an HA notification (the Progress tab's month/year review has the numbers).
 - An HA sensor exposing "today's session" for dashboards and automations.
 - Off-box backup copy (HA backup add-on or a synced folder). Today backups share a
   disk with the DB.
@@ -579,6 +580,7 @@ inside this app becomes a must-have.
 | 2026-11-27 | Life-load tuning: a Good/Tired/Wrecked check-in plus a free-text Adjust, mapped to deterministic changes. |
 | 2026-11-27 | Ride data from the **Wahoo Cloud API** (rides recorded in the Wahoo app). No HTTPS and no native app needed. Live HR in-app goes to the backlog. Strava rejected (its terms bar AI use). |
 | 2026-11-27 | AI model → `claude-sonnet-5-5`. |
+| 2026-11-30 | Progress stats (PRs, estimated 1RM, sets per muscle, streaks, reviews) are display only and computed at read time; the engine never reads them. Muscle groups for JEFIT imports with no stored muscle are read from the exercise name, not written back to the DB. Spelling variants of a lift are merged by a name key. |
 | 2026-11-27 | Repo stays **public** (the add-on builds from it). Personal details (age, calendars, family, schedule specifics) stay out of the repo, in /setup and the DB. |
 
 ---

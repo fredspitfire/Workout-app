@@ -220,7 +220,7 @@ Zone 1 #a8a8a8, Zone 2 #4fd0ff, Zone 3 #5fd03f, Zone 4 #ffc82e, Zone 5 #ff5a4e, 
 
 ## Layout
 
-A single centred column capped at 640px with a 16px gutter and 16px gaps between cards; cards use 20px internal padding. A sticky app bar (64px minimum, black, with a hairline appearing on scroll) sits above content, and a fixed 72px bottom tab bar with four destinations sits below. The lifting and riding screens are immersive: the tab bar disappears and the main action is a 64px pill. Today carries an extended floating action pill at bottom right above the tab bar. Tap targets are 44 to 48px at minimum and 64px for in-set actions. Chips scroll horizontally in a row without a visible scrollbar when they overflow. The tab bar and app bar both respect the 640px column on wide screens, and safe-area insets are honoured.
+A single centred column capped at 640px with a 16px gutter and 16px gaps between cards; cards use 20px internal padding. A sticky app bar (64px minimum, black, with a hairline appearing on scroll) sits above content, and a fixed 72px bottom tab bar with five destinations (Today, Plan, Progress, History, Setup) sits below. The lifting and riding screens are immersive: the tab bar disappears and the main action is a 64px pill. Today carries an extended floating action pill at bottom right above the tab bar. Tap targets are 44 to 48px at minimum and 64px for in-set actions. Chips scroll horizontally in a row without a visible scrollbar when they overflow. The tab bar and app bar both respect the 640px column on wide screens, and safe-area insets are honoured.
 
 ## Elevation & Depth
 
@@ -260,7 +260,7 @@ Rounded and pill-forward. Containers (cards, week strip, snackbars, sheet tops, 
 - **Error / Disabled:** errors use Alert red text; placeholders are Steel.
 
 ### Navigation
-- **Style:** fixed 72px bottom bar, four equal destinations, 12px labels, a 64 by 32px icon area.
+- **Style:** fixed 72px bottom bar, five equal destinations, 12px labels, a 64 by 32px icon area.
 - **States:** inactive Steel; active Polar White with a 600 label. No tinted indicator pill is drawn.
 - **App bar:** black, 64px minimum, title and optional subtitle, hairline on scroll.
 
@@ -269,6 +269,9 @@ A Carbon card of seven day columns. Each column has a weekday label, a date circ
 
 ### Sheets and snackbar
 Sheets are Graphite, 28px top corners, a 32 by 4 grab handle, 640px maximum width, sliding in over a 60% scrim, draggable to dismiss. The snackbar is a Graphite bar (28px corners) above the tab bar; errors turn its text Alert red.
+
+### Records and progress
+A personal record is a small Polar White badge with black 600 text ("PR", "Est. 1RM", "Heaviest"), on the set chip while lifting and on record rows. Lifting stays white, so records do too: never green or blue. Progress charts are a white line with a dotted last point on Carbon; bars are white for lifting and Battery Green for rides, on Graphite tracks. The training calendar marks days with 6px dots: white lift, green ride, orange hockey.
 
 ### Ride timer (signature component)
 While a ride runs, the whole screen floods with the current step's zone colour with near-black ink: step label (32px), the huge clock, target range, next step, a thin progress bar, and 72px controls around a 104px main control. The flood eases between colours over 0.6s and desaturates when paused.

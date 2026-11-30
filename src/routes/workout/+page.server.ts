@@ -3,6 +3,8 @@ import { and, asc, desc, eq, ne } from 'drizzle-orm';
 import { db, schema } from '$lib/server/db';
 import { advanceWeek } from '$lib/server/plan/generatePlan';
 import { topAchieved, adjustLiftSession, type WorkingSet, type Phase } from '$lib/engine';
+import { loadSetRows, liftForId } from '$lib/server/progress/data';
+import { summarizeLifts, bestsOf, type Bests } from '$lib/progress';
 import type { PageServerLoad, Actions } from './$types';
 
 const isoDate = (d: Date) =>
@@ -78,7 +80,13 @@ export const load: PageServerLoad = async ({ url }) => {
 		history[ex.exerciseId] = [...byDate.entries()].slice(0, 3).map(([date, sets]) => ({ date, sets }));
 	}
 
-	return { profile, block, session, exercises, history, notes };
+	// All-time bests per lift (spelling variants folded), for the live PR badge.
+	// Only sets logged before this session count.
+	const lifts = summarizeLifts((await loadSetRows(db)).filter((r) => r.date < session.date));
+	const bests: Record<number, Bests | null> = {};
+	for (const ex of exercises) bests[ex.exerciseId] = bestsOf(liftForId(lifts, ex.exerciseId));
+
+	return { profile, block, session, exercises, history, notes, bests };
 };
 
 interface FinishPayload {

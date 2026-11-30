@@ -3,6 +3,28 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.11.0 — 2026-11-30
+
+- **Progress tab.** A new tab between Plan and History brings the stats
+  together. Body moved here from History.
+  - **Personal records while you lift.** Beat your heaviest weight or your best
+    estimated 1RM (Epley, sets of 12 reps or fewer) and the set gets a PR badge,
+    with what it beat ("est. 1RM 317 lb, was 287"). Bodyweight lifts count rep
+    records. Your whole JEFIT history counts as the bar to beat.
+  - **Every lift has a page.** Best estimated 1RM, a chart of estimated 1RM,
+    top set or volume (1 year or all), records with dates, and every session
+    with its PRs marked. Spelling variants from JEFIT ("Pull Ups" and
+    "Pull-Up") are one lift.
+  - **Sets per muscle this week.** Done against what the plan prescribes, with
+    the 12-sets line from the research in PLAN.md. JEFIT exercises with no
+    muscle stored get one from their name.
+  - **Training calendar and streak.** A month grid with lift, ride and hockey
+    days, and weeks in a row with at least one lift or ride.
+  - **Month and year reviews.** Lift days, sets, volume, rides, games and
+    records, each compared with the period before, plus most-trained lifts, sets
+    per muscle, body-weight change and, for a year, month-by-month bars.
+- Display only: the engine never reads any of it.
+
 ## 1.10.0 — 2026-11-29
 
 - **Body stats.** A new Body page (History → Body) tracks body weight, body fat
