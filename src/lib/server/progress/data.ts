@@ -4,9 +4,10 @@
  * in $lib/progress. Display only: the engine never reads any of this.
  */
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
-import { and, asc, eq, gte, lte, ne } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte, ne } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
-import { addDays } from '../../engine/dates.ts';
+import { addDays, localIso, weekdayOf } from '../../engine/dates.ts';
+import { recoveryMap, rideLoad, checkinBoost, GAME_LOAD, type Load } from '../../recovery.ts';
 import { currentWeekStart } from '../plan/generatePlan.ts';
 import {
 	MUSCLES,
@@ -264,4 +265,62 @@ export async function review(db: DB, rows: SetRow[], lifts: Map<string, Lift>, p
 		months,
 		body
 	};
+}
+
+// ---- recovery map ----------------------------------------------------------
+
+/** Local epoch ms for a date at a minute of the day (server runs in local time). */
+const localAt = (date: string, minute: number) => new Date(`${date}T00:00:00`).getTime() + minute * 60_000;
+const LIFT_END_MIN = 21 * 60; // imported sets have no time: assume an evening session
+
+/** Recent sets, games and rides as recovery loads, plus a recent check-in. */
+export async function recoveryNow(db: DB, now = Date.now()) {
+	const today = localIso(new Date(now));
+	const since = addDays(today, -4);
+	const loads: Load[] = [];
+
+	const sets = await db
+		.select({
+			date: schema.loggedSets.date,
+			loggedAt: schema.loggedSets.loggedAt,
+			source: schema.loggedSets.source,
+			name: schema.exercises.name,
+			primary: schema.exercises.primaryMuscle
+		})
+		.from(schema.loggedSets)
+		.innerJoin(schema.exercises, eq(schema.exercises.id, schema.loggedSets.exerciseId))
+		.where(gte(schema.loggedSets.date, since));
+	for (const s of sets) {
+		if (isCardioName(s.name)) continue;
+		const m = muscleOf(s.primary, s.name);
+		if (m) loads.push({ at: s.source === 'app' ? s.loggedAt : localAt(s.date, LIFT_END_MIN), muscle: m, sets: 1 });
+	}
+
+	// Hockey: dated games plus the fixed weekly ones.
+	const gameAts: number[] = [];
+	for (const g of await db.select().from(schema.datedEvents).where(and(eq(schema.datedEvents.type, 'game'), gte(schema.datedEvents.date, since))))
+		gameAts.push(localAt(g.date, (g.startMinute ?? 19 * 60 + 45) + 75));
+	const fixed = await db.select().from(schema.recurringCommitments);
+	for (let d = since; d <= today; d = addDays(d, 1))
+		for (const c of fixed)
+			if (weekdayOf(d) === c.weekday) {
+				const at = localAt(d, (c.startMinute ?? 19 * 60 + 45) + 75);
+				if (!gameAts.some((x) => Math.abs(x - at) < 6 * 3_600_000)) gameAts.push(at); // same game, already counted
+			}
+	for (const at of gameAts) for (const [m, n] of Object.entries(GAME_LOAD)) loads.push({ at, muscle: m as Muscle, sets: n });
+
+	for (const r of await db.select().from(schema.loggedCardio).where(gte(schema.loggedCardio.date, since))) {
+		const at = r.startedAt ? r.startedAt + r.durationS * 1000 : localAt(r.date, 20 * 60);
+		const hard = r.kind === 'intervals' || r.kind === 'shift' || r.kind === 'lthr_test';
+		for (const [m, n] of Object.entries(rideLoad(r.durationS / 60, hard))) loads.push({ at, muscle: m as Muscle, sets: n });
+	}
+
+	const [checkin] = await db
+		.select({ level: schema.checkins.level, createdAt: schema.checkins.createdAt })
+		.from(schema.checkins)
+		.where(gte(schema.checkins.createdAt, now - 24 * 3_600_000))
+		.orderBy(desc(schema.checkins.createdAt))
+		.limit(1);
+	const boost = checkinBoost(checkin?.level);
+	return { muscles: recoveryMap(loads, now, boost), checkin: boost > 1 ? checkin!.level : null };
 }

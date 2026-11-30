@@ -7,6 +7,7 @@
  */
 import { sqliteTable, integer, text, real } from 'drizzle-orm/sqlite-core';
 import type { Goal, Phase } from '../../engine/types.ts';
+import { DEFAULT_PLATES } from '../../plates.ts';
 
 const now = () => Date.now();
 
@@ -63,7 +64,12 @@ export const profile = sqliteTable('profile', {
 	/** Android package of the Wahoo app, for the "Start ride in Wahoo" link. */
 	wahooPackage: text('wahoo_package').notNull().default('com.wahoofitness.fitness'),
 	lastWahooSync: integer('last_wahoo_sync'),
-	lastWahooError: text('last_wahoo_error')
+	lastWahooError: text('last_wahoo_error'),
+
+	// --- plate calculator ---
+	barWeight: real('bar_weight').notNull().default(45),
+	/** JSON { "45": 2, "25": 2, ... }: plate weight → pairs owned. */
+	plates: text('plates').notNull().default(DEFAULT_PLATES)
 });
 
 /** What you own. Drives which exercises are possible and the smallest weight jump. */
@@ -210,7 +216,9 @@ export const plannedExercises = sqliteTable('planned_exercises', {
 	repMax: integer('rep_max').notNull(),
 	sets: integer('sets').notNull().default(3),
 	perSetIncrement: real('per_set_increment'), // ramp step between sets, nullable
-	restSeconds: integer('rest_seconds').notNull().default(90) // engine-prescribed rest
+	restSeconds: integer('rest_seconds').notNull().default(90), // engine-prescribed rest
+	/** Exercises in the same session sharing a number are done as a superset/circuit. */
+	supersetGroup: integer('superset_group')
 });
 
 /**

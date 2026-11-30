@@ -1,7 +1,7 @@
 import { db } from '$lib/server/db';
 import { localIso } from '$lib/engine/dates';
 import { latestWeight } from '$lib/server/body/stats';
-import { loadSetRows, activityDays, muscleWeek, prDays, liftList } from '$lib/server/progress/data';
+import { loadSetRows, activityDays, muscleWeek, prDays, liftList, recoveryNow } from '$lib/server/progress/data';
 import { summarizeLifts, monthGrid, periodRange, weekStreak } from '$lib/progress';
 import type { PageServerLoad } from './$types';
 
@@ -41,6 +41,7 @@ export const load: PageServerLoad = async ({ url }) => {
 		inYear,
 		streak: weekStreak(trained, today),
 		week: await muscleWeek(db, rows, today),
+		recovery: await recoveryNow(db),
 		prs: prDays(lifts).slice(0, 6),
 		lifts: liftList(lifts),
 		reviews: { thisMonth, lastMonth, thisYear: today.slice(0, 4), lastYear: String(year - 1) },

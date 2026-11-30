@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
+	import { PLATE_SIZES, parsePlates } from '$lib/plates';
 	import { page } from '$app/state';
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
@@ -38,6 +39,7 @@
 
 	const p = $derived(data.profile);
 	const ownedTypes = $derived(new Set<string>(data.equipment.filter((e) => e.available).map((e) => e.type)));
+	const owned = $derived(new Map(parsePlates(p?.plates).map((x) => [x.weight, x.pairs])));
 	const checkedDays = $derived(new Set(data.commitments.map((c) => c.weekday)));
 	const existingLabel = $derived(data.commitments[0]?.label ?? 'Hockey');
 
@@ -100,6 +102,18 @@
 			{/each}
 		</div>
 		<p class="pad body-s variant hint">Exercises are matched to this. Bodyweight is always available.</p>
+
+		{#if ownedTypes.has('barbell')}
+			<h2 class="section-title">Plates</h2>
+			<input type="hidden" name="platesSection" value="1" />
+			<div class="pad grid2">
+				<label class="field span2"><input type="number" inputmode="decimal" name="barWeight" min="0" max="100" step="0.5" value={p?.barWeight ?? 45} /><span class="label">Bar weight (lb)</span></label>
+				{#each PLATE_SIZES as w}
+					<label class="field"><input type="number" inputmode="numeric" name="plate_{w}" min="0" max="10" value={owned.get(w) ?? 0} /><span class="label">{w} lb pairs</span></label>
+				{/each}
+			</div>
+			<p class="pad body-s variant hint">How many pairs of each plate you own. The workout screen shows what to load on each side of the bar.</p>
+		{/if}
 
 		<h2 class="section-title">Training</h2>
 		<div class="pad grid2">

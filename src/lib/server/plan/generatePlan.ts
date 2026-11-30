@@ -35,6 +35,8 @@ import {
 } from '../../engine/index.ts';
 import { weekTemplates, type Slot, type DayTemplate } from './splitTemplates.ts';
 import { selectExercises, type DayPlan } from '../ai/selectExercises.ts';
+import { rememberedGroups } from './supersets.ts';
+import { assignGroups } from '../../supersets.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 type Profile = typeof schema.profile.$inferSelect;
@@ -255,6 +257,7 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 	console.log(`[ai] exercise selection ${picks !== null ? 'USED (Claude)' : 'fell back (deterministic)'}`);
 
 	let exercises = 0;
+	const supersets = await rememberedGroups(db); // the owner's supersets carry over week to week
 	for (let d = 0; d < liftDays.length; d++) {
 		const [session] = await db
 			.insert(schema.plannedSessions)
@@ -278,7 +281,8 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 			rows.push(buildPrescription(chosen, slot.role, range, setCount, session.id, i, phase));
 		}
 		if (rows.length > 0) {
-			await db.insert(schema.plannedExercises).values(rows);
+			const groups = assignGroups(rows.map((r) => r.exerciseId), supersets);
+			await db.insert(schema.plannedExercises).values(rows.map((r, i) => ({ ...r, supersetGroup: groups[i] })));
 			exercises += rows.length;
 		}
 	}

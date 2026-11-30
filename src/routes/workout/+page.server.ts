@@ -4,6 +4,8 @@ import { db, schema } from '$lib/server/db';
 import { advanceWeek } from '$lib/server/plan/generatePlan';
 import { topAchieved, adjustLiftSession, type WorkingSet, type Phase } from '$lib/engine';
 import { loadSetRows, liftForId } from '$lib/server/progress/data';
+import { groupExercises, ungroup } from '$lib/server/plan/supersets';
+import { orderByGroup } from '$lib/supersets';
 import { summarizeLifts, bestsOf, type Bests } from '$lib/progress';
 import type { PageServerLoad, Actions } from './$types';
 
@@ -39,6 +41,8 @@ export const load: PageServerLoad = async ({ url }) => {
 
 	const planned = await db
 		.select({
+			plannedId: schema.plannedExercises.id,
+			supersetGroup: schema.plannedExercises.supersetGroup,
 			exerciseId: schema.plannedExercises.exerciseId,
 			name: schema.exercises.name,
 			type: schema.plannedExercises.prescriptionType,
@@ -58,7 +62,8 @@ export const load: PageServerLoad = async ({ url }) => {
 		.orderBy(asc(schema.plannedExercises.orderIndex));
 
 	// Apply today's check-in (tired / short on time) to what's shown and logged.
-	const { exercises, notes } = adjustLiftSession(planned, session.phase as Phase, {
+	// Superset members sit next to each other.
+	const { exercises, notes } = adjustLiftSession(orderByGroup(planned), session.phase as Phase, {
 		tired: session.checkin === 'tired',
 		timeCapMin: session.checkin === 'short' ? session.timeCapMin : null
 	});
@@ -96,6 +101,24 @@ interface FinishPayload {
 }
 
 export const actions: Actions = {
+	/** Make a superset/circuit of these planned exercises (remembered for next week). */
+	group: async ({ request }) => {
+		const f = await request.formData();
+		const sessionId = Number(f.get('sessionId'));
+		const ids = f.getAll('plannedId').map(Number).filter((n) => Number.isInteger(n) && n > 0);
+		if (!Number.isInteger(sessionId) || sessionId <= 0) return fail(400, { error: 'Unknown session.' });
+		const group = await groupExercises(db, sessionId, ids);
+		if (group === null) return fail(400, { error: 'Pick at least two exercises.' });
+		return { group };
+	},
+	ungroup: async ({ request }) => {
+		const f = await request.formData();
+		const sessionId = Number(f.get('sessionId'));
+		const group = Number(f.get('group'));
+		if (!Number.isInteger(sessionId) || !Number.isInteger(group)) return fail(400, { error: 'Unknown superset.' });
+		await ungroup(db, sessionId, group);
+		return { ungrouped: true };
+	},
 	finish: async ({ request }) => {
 		const form = await request.formData();
 		let payload: FinishPayload;

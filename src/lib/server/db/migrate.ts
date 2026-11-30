@@ -17,6 +17,7 @@
  * Env-free (like backup.ts) so tests and CLIs can call it directly.
  */
 import type { Client } from '@libsql/client';
+import { DEFAULT_PLATES } from '../../plates.ts';
 
 /** Full DDL per table, in dependency order. Append new tables at the end. */
 export const TABLES: { name: string; ddl: string }[] = [
@@ -320,6 +321,9 @@ export const COLUMNS: { table: string; column: string; ddl: string }[] = [
 	{ table: 'planned_sessions', column: 'rpe', ddl: "integer" },
 	{ table: 'planned_sessions', column: 'phase_log', ddl: "text" },
 	{ table: 'planned_sessions', column: 'started_at', ddl: "integer" },
+	{ table: 'profile', column: 'bar_weight', ddl: "real DEFAULT 45 NOT NULL" },
+	{ table: 'profile', column: 'plates', ddl: `text DEFAULT '${DEFAULT_PLATES}' NOT NULL` },
+	{ table: 'planned_exercises', column: 'superset_group', ddl: "integer" },
 ];
 
 async function tableColumns(client: Client, table: string): Promise<Set<string>> {

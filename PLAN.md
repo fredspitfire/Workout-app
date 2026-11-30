@@ -121,7 +121,7 @@ sets → finish (one transaction) → `advanceWeek` (advance the phase or extend
 | 6 | ~1000-exercise catalog (free-exercise-db, deduped, equipment-matched), AI exercise selection, natural-language tweaks |
 | 7 | Week-to-week progression, **missed-workout phase extension**, **dated hockey games** |
 | 8 | Nightly SQLite backups, graceful error handling, security audit + input validation, HA add-on deploy (**live**), CI + engine tests |
-| Extras | Body stats (1.10). **Progress tab** (1.11): live PR badge while lifting, per-lift records and charts, sets per muscle vs plan, training calendar + weekly streak, month/year reviews |
+| Extras | Body stats (1.10). **Progress tab** (1.11): live PR badge while lifting, per-lift records and charts, sets per muscle vs plan, training calendar + weekly streak, month/year reviews. 1.12: plate calculator, supersets/circuits (remembered week to week), recovery map |
 
 ---
 
@@ -580,6 +580,7 @@ inside this app becomes a must-have.
 | 2026-11-27 | Life-load tuning: a Good/Tired/Wrecked check-in plus a free-text Adjust, mapped to deterministic changes. |
 | 2026-11-27 | Ride data from the **Wahoo Cloud API** (rides recorded in the Wahoo app). No HTTPS and no native app needed. Live HR in-app goes to the backlog. Strava rejected (its terms bar AI use). |
 | 2026-11-27 | AI model → `claude-sonnet-5-5`. |
+| 2026-11-30 | Supersets are the owner's choice, made on the workout screen, remembered by exercise (meta `superset_groups`) and re-applied when a week is generated. They only change the order and rest, never loads. Recovery map is a display-only linear-decay estimate (72 h big muscles, 48 h small, ~10 hard sets = fully fatigued; games and rides add load). |
 | 2026-11-30 | Progress stats (PRs, estimated 1RM, sets per muscle, streaks, reviews) are display only and computed at read time; the engine never reads them. Muscle groups for JEFIT imports with no stored muscle are read from the exercise name, not written back to the DB. Spelling variants of a lift are merged by a name key. |
 | 2026-11-27 | Repo stays **public** (the add-on builds from it). Personal details (age, calendars, family, schedule specifics) stay out of the repo, in /setup and the DB. |
 

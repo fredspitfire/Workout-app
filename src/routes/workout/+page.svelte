@@ -6,6 +6,9 @@
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
 	import { beats, addToBests, e1rm, fmtLb, type PrKind, fmt1rm } from '$lib/progress';
+	import { loadBar, parsePlates, fmtPlate } from '$lib/plates';
+	import { afterSet } from '$lib/supersets';
+	import type { SubmitFunction } from '@sveltejs/kit';
 
 	let finishSheet = $state<Sheet>();
 
@@ -19,6 +22,43 @@
 			: null
 	);
 	const totalSets = exercises.map((ex, i) => (ex.type === 'ramp' ? plans[i]!.sets.length : ex.sets));
+
+	// Plate calculator: what goes on each side of the bar for the weight entered.
+	const plates = parsePlates(data.profile.plates);
+	const barWeight = data.profile.barWeight ?? 45;
+
+	// Supersets / circuits: exercises sharing a group number go in rounds.
+	let groups = $state(exercises.map((e) => e.supersetGroup));
+	const letterOf = $derived.by(() => {
+		const m = new Map<number, string>();
+		for (const g of groups) if (g !== null && !m.has(g)) m.set(g, String.fromCharCode(65 + m.size));
+		return m;
+	});
+	const membersOf = (g: number | null) => (g === null ? [] : groups.map((x, k) => (x === g ? k : -1)).filter((k) => k >= 0));
+	const roundRest = (g: number) => Math.max(...membersOf(g).map((k) => exercises[k].restSeconds ?? 120));
+	let groupSheet = $state<Sheet>();
+	let groupError = $state('');
+	const submitGroup: SubmitFunction = ({ formData, action }) => {
+		groupError = '';
+		return async ({ result }) => {
+			if (result.type !== 'success') {
+				groupError = result.type === 'failure' ? String(result.data?.error ?? 'Couldn’t save that.') : 'Couldn’t save that.';
+				return;
+			}
+			if (action.search.includes('ungroup')) {
+				const g = groups[view];
+				groups = groups.map((x) => (x === g ? null : x));
+			} else {
+				const ids = formData.getAll('plannedId').map(Number);
+				const g = Number(result.data?.group);
+				let next = groups.map((x, k) => (ids.includes(exercises[k].plannedId) ? g : x));
+				// A group left with one member is no group.
+				next = next.map((x) => (x !== null && next.filter((y) => y === x).length < 2 ? null : x));
+				groups = next;
+			}
+			groupSheet?.close();
+		};
+	};
 
 	// Engine warm-ups (barbell lifts only). Ticked here for guidance; never logged.
 	const warmups = planWarmups(exercises);
@@ -126,15 +166,14 @@
 			const adj = intraSessionAdjust(log[i].straightWeight, log[i].done, { min: ex.repMin, max: ex.repMax }, { increment: ex.increment, stallLimit: 2 });
 			if (adj !== null) log[i].straightWeight = adj;
 		}
-		if (log[i].done.length >= totalSets[i]) {
-			log[i].complete = true;
-			startRest(ex.restSeconds ?? 120);
-			// Auto-advance to the next unfinished exercise.
-			const next = log.findIndex((l) => !l.complete);
-			if (next !== -1) setTimeout(() => goTo(next), 350);
-		} else {
-			startRest(ex.restSeconds ?? 120);
-		}
+		if (log[i].done.length >= totalSets[i]) log[i].complete = true;
+		// Where next: in a superset, straight on to the next exercise and rest
+		// after the round; otherwise rest, and move on once this one is done.
+		const { go, rest } = afterSet(groups, log.map((l) => l.complete), i);
+		const g = groups[i];
+		if (rest) startRest(g !== null ? roundRest(g) : (ex.restSeconds ?? 120));
+		else skipRest();
+		if (go !== null) setTimeout(() => goTo(go), rest ? 350 : 250);
 	}
 
 	function adjustReps(d: number) {
@@ -171,6 +210,9 @@
 
 	const ex = $derived(exercises[view]);
 	const st = $derived(log[view]);
+	const loading = $derived(ex.equipmentType === 'barbell' ? loadBar(Number(inputWeight), barWeight, plates) : null);
+	const myGroup = $derived(groups[view]);
+	const myMembers = $derived(membersOf(myGroup));
 </script>
 
 <svelte:head><title>{data.session.template ?? 'Workout'} · Coach</title></svelte:head>
@@ -184,6 +226,7 @@
 				class="seg"
 				class:active={i === view}
 				class:done={log[i].complete}
+				class:linked={groups[i] !== null && groups[i] === groups[i + 1]}
 				role="tab"
 				aria-selected={i === view}
 				aria-label={`${e.name}${log[i].complete ? ', done' : ''}`}
@@ -202,6 +245,9 @@
 		ontouchend={onTouchEnd}
 	>
 		<div class="ex-head">
+			{#if myGroup !== null}
+				<p class="label-l grouptag"><Icon name="link" size={18} />{myMembers.length > 2 ? 'Circuit' : 'Superset'} {letterOf.get(myGroup)} · {myMembers.indexOf(view) + 1} of {myMembers.length}</p>
+			{/if}
 			<h2 class="headline-s">{ex.name}</h2>
 			<p class="body-m variant">
 				{#if ex.type === 'ramp'}Ramp to a top set of {ex.repMax}{:else}{ex.sets} × {ex.repMin}–{ex.repMax}{/if} · rest {fmt(ex.restSeconds)}
@@ -247,6 +293,25 @@
 						<input class="num" type="number" inputmode="decimal" aria-label="Weight" bind:value={inputWeight} />
 						<button type="button" class="round" aria-label="More weight" onclick={() => adjustWeight(ex.increment || 5)}><Icon name="add" size={28} /></button>
 					</div>
+					{#if loading}
+						<div class="plates" aria-live="polite">
+							{#if Number(inputWeight) < barWeight}
+								<span class="body-s variant">Lighter than the {fmtLb(barWeight)} lb bar</span>
+							{:else if loading.below.perSide.length === 0}
+								<span class="body-s variant">Empty bar</span>
+							{:else}
+								<span class="body-s variant">Each side</span>
+								<span class="stack" aria-label="Each side: {loading.below.perSide.map(fmtPlate).join(', ')} lb">
+									{#each loading.below.perSide as w}
+										<span class="plate num" style="height: {Math.round(18 + Math.min(w, 45) * 0.6)}px">{fmtPlate(w)}</span>
+									{/each}
+								</span>
+							{/if}
+							{#if Number(inputWeight) >= barWeight && !loading.below.exact}
+								<span class="body-s nomake">Can’t make {fmtLb(Number(inputWeight))} with your plates: {fmtLb(loading.below.total)}{loading.above ? ` or ${fmtLb(loading.above.total)}` : ''} lb</span>
+							{/if}
+						</div>
+					{/if}
 				</div>
 				<div class="stepper">
 					<span class="lbl label-l">Reps <span class="variant">target {ex.repMax}</span></span>
@@ -265,6 +330,11 @@
 			<p class="donenote title-m"><Icon name="check_circle" />Done. Swipe for the next exercise.</p>
 		{/if}
 
+		{#if n > 1}
+			<button type="button" class="btn text prevbtn with-icon" onclick={() => groupSheet?.open()}>
+				<Icon name="link" size={18} />{myGroup !== null ? `Edit ${myMembers.length > 2 ? 'circuit' : 'superset'}` : 'Superset with…'}
+			</button>
+		{/if}
 		<button type="button" class="btn text prevbtn" onclick={() => (showHistory = !showHistory)} aria-expanded={showHistory}>
 			{showHistory ? 'Hide previous sessions' : 'Previous sessions'}
 		</button>
@@ -294,6 +364,34 @@
 		<button type="button" class="btn text endearly" onclick={() => finishSheet?.open()}>Finish early</button>
 	{/if}
 </main>
+
+<Sheet bind:this={groupSheet} title={myGroup !== null ? 'Edit superset' : 'Superset'}>
+	<form method="POST" action="?/group" use:enhance={submitGroup} class="groupform">
+		<input type="hidden" name="sessionId" value={data.session.id} />
+		<input type="hidden" name="plannedId" value={ex.plannedId} />
+		<input type="hidden" name="group" value={myGroup ?? ''} />
+		<p class="body-m variant">Do {ex.name} together with the ones you pick: one set of each in turn, then rest. Two make a superset, three or more a circuit. Next week’s plan keeps them together.</p>
+		<div class="pickchips">
+			{#each exercises as e, k}
+				{#if k !== view}
+					<label>
+						<input class="chip-input" type="checkbox" name="plannedId" value={e.plannedId} checked={myGroup !== null && groups[k] === myGroup} disabled={log[k].complete} />
+						<span class="chip"><span class="chip-check"><Icon name="check" size={18} /></span>{e.name}</span>
+					</label>
+				{/if}
+			{/each}
+		</div>
+		{#if groupError}<p class="body-m errtext" role="alert">{groupError}</p>{/if}
+		<div class="finishacts">
+			{#if myGroup !== null}
+				<button class="btn text danger" type="submit" formaction="?/ungroup">Remove {myMembers.length > 2 ? 'circuit' : 'superset'}</button>
+			{:else}
+				<button class="btn text" type="button" onclick={() => groupSheet?.close()}>Cancel</button>
+			{/if}
+			<button class="btn filled" type="submit">Save</button>
+		</div>
+	</form>
+</Sheet>
 
 <Sheet bind:this={finishSheet} title="Finish early?">
 	<form method="POST" action="?/finish" use:enhance class="finishform">
@@ -375,6 +473,65 @@
 		padding: 20px;
 		touch-action: pan-y;
 		will-change: transform;
+	}
+	.grouptag {
+		display: flex;
+		align-items: center;
+		gap: 6px;
+		color: var(--c-ink);
+	}
+	.seg.linked::after {
+		content: '';
+		position: absolute;
+		right: -4px;
+		top: 11px;
+		width: 4px;
+		height: 2px;
+		background: var(--c-muted);
+	}
+	.plates {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: center;
+		gap: 8px 10px;
+		margin-top: 10px;
+		min-height: 46px;
+	}
+	.stack {
+		display: flex;
+		align-items: center;
+		gap: 3px;
+	}
+	.plate {
+		display: grid;
+		place-items: center;
+		min-width: 30px;
+		padding: 0 5px;
+		border-radius: 6px;
+		background: var(--c-control);
+		color: var(--c-ink);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.nomake {
+		flex-basis: 100%;
+		text-align: center;
+		color: var(--c-ink-2);
+	}
+	.groupform {
+		display: flex;
+		flex-direction: column;
+		gap: 16px;
+		padding-top: 8px;
+	}
+	.pickchips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
+	}
+	.errtext {
+		color: var(--c-alert);
 	}
 	.ex-head {
 		display: flex;

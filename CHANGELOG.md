@@ -3,6 +3,23 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.12.0 — 2026-11-30
+
+- **Plate calculator.** On barbell lifts the workout screen shows which plates
+  go on each side for the weight entered, from the plates you own. If the weight
+  can't be made, it says the closest loads either side. Set your bar weight and
+  how many pairs of each plate you have in Setup → Plates (the default is a
+  common home set: 45×2, 35×1, 25×2, 10×2, 5×2, 2.5×2 pairs).
+- **Supersets and circuits.** "Superset with…" on any exercise groups it with
+  the ones you pick. You then do one set of each in turn and rest after the
+  round (the longest rest in the group). Two exercises make a superset, three or
+  more a circuit. The grouping is remembered, so next week's plan keeps those
+  lifts together until you remove it. Weights, reps and sets don't change.
+- **Recovery map.** Progress shows how recovered each muscle group is (0–100%)
+  and when it'll be ready. It's an estimate from the last few days of sets,
+  hockey games and rides: hard work fades over about 3 days for big muscles and
+  2 for small ones, a little slower after a sore or tired check-in. Display only.
+
 ## 1.11.0 — 2026-11-30
 
 - **Progress tab.** A new tab between Plan and History brings the stats

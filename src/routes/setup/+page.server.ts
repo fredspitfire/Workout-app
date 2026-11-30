@@ -1,4 +1,5 @@
 import { redirect, fail } from '@sveltejs/kit';
+import { PLATE_SIZES } from '$lib/plates';
 import { eq, type InferSelectModel } from 'drizzle-orm';
 import { db, schema } from '$lib/server/db';
 import type { Goal } from '$lib/engine';
@@ -188,6 +189,20 @@ export const actions: Actions = {
 						weekendWindowStart: hmToMin(f.get('weekendWindowStart'), 780),
 						weekendWindowEnd: hmToMin(f.get('weekendWindowEnd'), 1080),
 						minBusyMinutes: intIn(f.get('minBusyMinutes'), 0, 240, 30)
+					}
+				: {}),
+			// Plate calculator (only written when the section was on the page).
+			...(f.has('platesSection')
+				? {
+						barWeight: (() => {
+							const b = Number(String(f.get('barWeight') ?? '').replace(',', '.'));
+							return Number.isFinite(b) && b >= 0 && b <= 100 ? b : 45;
+						})(),
+						plates: JSON.stringify(
+							Object.fromEntries(
+								PLATE_SIZES.map((w) => [String(w), intIn(f.get(`plate_${w}`), 0, 10, 0)]).filter(([, n]) => Number(n) > 0)
+							)
+						)
 					}
 				: {}),
 			...(f.has('notifySection')

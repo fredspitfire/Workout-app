@@ -17,6 +17,9 @@
 	const scale = $derived(Math.max(20, ...data.week.rows.map((r) => Math.max(r.done, r.planned))));
 	const pct = (v: number) => `${Math.min(100, (v / scale) * 100)}%`;
 
+	// ---- recovery --------------------------------------------------------------
+	const readyText = (h: number) => (h < 24 ? `~${h} h` : `~${Math.round(h / 24)} day${Math.round(h / 24) === 1 ? '' : 's'}`);
+
 	// ---- records --------------------------------------------------------------
 	type Pr = (typeof data.prs)[number];
 	const setText = (w: number, r: number, timed: boolean) => (w > 0 ? `${fmtLb(w)} × ${r}` : timed ? `${r} s` : `${plural(r, 'rep')}`);
@@ -91,6 +94,25 @@
 			{/each}
 		</div>
 		<p class="legend body-s variant"><i class="dot lift"></i>Lift <i class="dot ride"></i>Ride <i class="dot game"></i>Hockey</p>
+	</section>
+
+	<!-- Recovery map -->
+	<h2 class="section-title">Recovery</h2>
+	<section class="surface-card pad">
+		<ul class="rmap">
+			{#each data.recovery.muscles as m}
+				<li class="rtile" class:low={m.pct < 80} aria-label="{m.muscle}: {m.pct}% recovered{m.readyInH ? `, ready in about ${readyText(m.readyInH)}` : ''}">
+					<span class="body-s rname">{m.muscle}</span>
+					<span class="rpct num">{m.pct}<span class="rsign">%</span></span>
+					<span class="rbar" aria-hidden="true"><span style="width: {m.pct}%"></span></span>
+					<span class="body-s variant num rready">{m.readyInH ? `in ${readyText(m.readyInH)}` : 'ready'}</span>
+				</li>
+			{/each}
+		</ul>
+		<p class="body-s variant note">
+			An estimate from your last few days of sets, hockey and rides: hard work fades over about 3 days for big muscles and 2 for small
+			ones.{data.recovery.checkin ? ` Counting your “${data.recovery.checkin}” check-in, so a bit slower today.` : ''}
+		</p>
 	</section>
 
 	<!-- Sets per muscle this week -->
@@ -312,6 +334,61 @@
 	}
 	.hero .legend {
 		justify-content: center;
+	}
+
+	/* ---- recovery ---- */
+	.rmap {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		gap: 8px;
+	}
+	.rtile {
+		display: flex;
+		flex-direction: column;
+		gap: 2px;
+		min-width: 0;
+		padding: 10px 12px 12px;
+		border-radius: var(--shape-md);
+		background: var(--c-raised);
+	}
+	.rname {
+		color: var(--c-ink-2);
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+	.rpct {
+		font-size: 24px;
+		line-height: 1.15;
+		font-weight: 600;
+		color: var(--c-ink);
+	}
+	.rsign {
+		font-size: 15px;
+		color: var(--c-muted);
+	}
+	.rtile:not(.low) .rpct {
+		color: var(--c-muted);
+	}
+	.rbar {
+		position: relative;
+		height: 4px;
+		margin: 4px 0 2px;
+		border-radius: var(--shape-full);
+		background: var(--c-control);
+		overflow: hidden;
+	}
+	.rbar > span {
+		position: absolute;
+		inset: 0 auto 0 0;
+		border-radius: var(--shape-full);
+		background: var(--c-ink);
+	}
+	.rready {
+		white-space: nowrap;
 	}
 
 	/* ---- sets per muscle ---- */
