@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { loadBar, parsePlates, DEFAULT_PLATES } from './plates.ts';
+import { loadBar, loadPin, parsePlates, DEFAULT_PLATES } from './plates.ts';
 
 const home = parsePlates(DEFAULT_PLATES); // 45×2, 35×1, 25×2, 10×2, 5×2, 2.5×2 pairs
 
@@ -33,5 +33,17 @@ describe('plate calculator', () => {
 		expect(loadBar(30, 45, home).below.exact).toBe(false);
 		expect(parsePlates('not json')).toEqual(home);
 		expect(parsePlates('{"45":0,"25":"2","x":3}')).toEqual([{ weight: 25, pairs: 2 }]);
+	});
+
+	it('loads the cable pin with single plates', () => {
+		const mine = parsePlates('{"45":2,"25":2,"10":2,"5":2,"2.5":2}');
+		expect(loadPin(50, mine).below).toEqual({ perSide: [45, 5], total: 50, exact: true });
+		// Two of the same plate can both go on the pin.
+		expect(loadPin(20, mine).below.perSide).toEqual([10, 10]);
+		expect(loadPin(37.5, mine).below.perSide).toEqual([25, 10, 2.5]);
+		expect(loadPin(0, mine).below).toEqual({ perSide: [], total: 0, exact: true });
+		const r = loadPin(1, mine);
+		expect(r.below.total).toBe(0);
+		expect(r.above?.total).toBe(2.5);
 	});
 });

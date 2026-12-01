@@ -1,6 +1,8 @@
 /**
  * Plate calculator (owner-requested 2026-11-30): which plates go on each side
- * of the bar for a target weight, from the plates you own. Pure, so it's shared
+ * of the bar for a target weight, from the plates you own. The cable is
+ * plate-loaded too: there every plate goes on the single loading pin, so each
+ * pair counts as two plates and the weight is just the plates. Pure, so it's shared
  * by the workout screen, Setup and tests. Never changes a prescribed weight.
  */
 
@@ -30,9 +32,9 @@ export function parsePlates(json: string | null | undefined): Plate[] {
 }
 
 export interface Loading {
-	/** plates for ONE side, heaviest first */
+	/** plates for ONE side of the bar (or all of them, on the cable pin), heaviest first */
 	perSide: number[];
-	/** what the bar actually weighs loaded */
+	/** what it actually weighs loaded */
 	total: number;
 	exact: boolean;
 }
@@ -40,12 +42,14 @@ export interface Loading {
 const EPS = 1e-6;
 
 /**
- * Load the bar as close to `target` as the plates allow without going over;
- * if it can't be made exactly, also the closest load above. Fewest plates wins a tie.
+ * Load `base` (bar or pin) as close to `target` as the plates allow without going
+ * over; if it can't be made exactly, also the closest load above. Fewest plates
+ * wins a tie. `sides` is 2 for a bar (plates go on in pairs) and 1 for a pin.
  */
-export function loadBar(target: number, bar: number, plates: Plate[]): { below: Loading; above: Loading | null } {
-	const side = (target - bar) / 2;
-	if (!(side > EPS)) return { below: { perSide: [], total: bar, exact: Math.abs(target - bar) < EPS }, above: null };
+function load(target: number, base: number, plates: Plate[], sides: 1 | 2): { below: Loading; above: Loading | null } {
+	const side = (target - base) / sides;
+	if (!(side > EPS)) return { below: { perSide: [], total: base, exact: Math.abs(target - base) < EPS }, above: null };
+	const avail = plates.map((p) => ({ weight: p.weight, n: p.pairs * (sides === 2 ? 1 : 2) }));
 
 	let best: number[] = [];
 	let bestSum = 0;
@@ -64,10 +68,10 @@ export function loadBar(target: number, bar: number, plates: Plate[]): { below: 
 			bestSum = sum;
 			best = [...pick];
 		}
-		if (Math.abs(sum - side) < EPS || i >= plates.length) return;
-		const p = plates[i];
+		if (Math.abs(sum - side) < EPS || i >= avail.length) return;
+		const p = avail[i];
 		// Try the most of this plate first: finds the fewest-plate answer early.
-		for (let n = p.pairs; n >= 0; n--) {
+		for (let n = p.n; n >= 0; n--) {
 			for (let k = 0; k < n; k++) pick.push(p.weight);
 			dfs(i + 1, sum + n * p.weight);
 			pick.length -= n;
@@ -76,11 +80,17 @@ export function loadBar(target: number, bar: number, plates: Plate[]): { below: 
 	};
 	dfs(0, 0);
 
-	const below: Loading = { perSide: best, total: bar + 2 * bestSum, exact: Math.abs(bestSum - side) < EPS };
+	const below: Loading = { perSide: best, total: base + sides * bestSum, exact: Math.abs(bestSum - side) < EPS };
 	const above: Loading | null =
-		below.exact || !over ? null : { perSide: (over as number[]).slice().sort((a, b) => b - a), total: bar + 2 * overSum, exact: false };
+		below.exact || !over ? null : { perSide: (over as number[]).slice().sort((a, b) => b - a), total: base + sides * overSum, exact: false };
 	return { below, above };
 }
+
+/** Barbell: plates in pairs, one of each pair per side. */
+export const loadBar = (target: number, bar: number, plates: Plate[]) => load(target, bar, plates, 2);
+
+/** Plate-loaded cable: every plate on the one pin; the weight is the plates alone. */
+export const loadPin = (target: number, plates: Plate[]) => load(target, 0, plates, 1);
 
 /** 2.5 → "2.5", 45 → "45". */
 export const fmtPlate = (w: number): string => (Number.isInteger(w) ? String(w) : String(w));

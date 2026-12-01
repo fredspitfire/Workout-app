@@ -3,6 +3,12 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.12.1 — 2026-11-30
+
+- **Plates on the cable.** The cable is plate-loaded, so cable exercises now
+  show which plates go on the loading pin too (every plate on the one pin, so
+  two 10s make 20). Setup → Plates also appears when you own only the cable.
+
 ## 1.12.0 — 2026-11-30
 
 - **Plate calculator.** On barbell lifts the workout screen shows which plates

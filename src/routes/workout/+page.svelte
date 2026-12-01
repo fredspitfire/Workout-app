@@ -6,7 +6,7 @@
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
 	import { beats, addToBests, e1rm, fmtLb, type PrKind, fmt1rm } from '$lib/progress';
-	import { loadBar, parsePlates, fmtPlate } from '$lib/plates';
+	import { loadBar, loadPin, parsePlates, fmtPlate } from '$lib/plates';
 	import { afterSet } from '$lib/supersets';
 	import type { SubmitFunction } from '@sveltejs/kit';
 
@@ -210,7 +210,16 @@
 
 	const ex = $derived(exercises[view]);
 	const st = $derived(log[view]);
-	const loading = $derived(ex.equipmentType === 'barbell' ? loadBar(Number(inputWeight), barWeight, plates) : null);
+	// Barbell: plates on each side. Cable (plate-loaded): every plate on the one pin.
+	const onPin = $derived(ex.equipmentType === 'cable');
+	const base = $derived(onPin ? 0 : barWeight);
+	const loading = $derived(
+		ex.equipmentType === 'barbell'
+			? loadBar(Number(inputWeight), barWeight, plates)
+			: onPin && Number(inputWeight) > 0
+				? loadPin(Number(inputWeight), plates)
+				: null
+	);
 	const myGroup = $derived(groups[view]);
 	const myMembers = $derived(membersOf(myGroup));
 </script>
@@ -295,19 +304,19 @@
 					</div>
 					{#if loading}
 						<div class="plates" aria-live="polite">
-							{#if Number(inputWeight) < barWeight}
+							{#if Number(inputWeight) < base}
 								<span class="body-s variant">Lighter than the {fmtLb(barWeight)} lb bar</span>
 							{:else if loading.below.perSide.length === 0}
-								<span class="body-s variant">Empty bar</span>
+								<span class="body-s variant">{onPin ? 'No plates' : 'Empty bar'}</span>
 							{:else}
-								<span class="body-s variant">Each side</span>
-								<span class="stack" aria-label="Each side: {loading.below.perSide.map(fmtPlate).join(', ')} lb">
+								<span class="body-s variant">{onPin ? 'On the pin' : 'Each side'}</span>
+								<span class="stack" aria-label="{onPin ? 'On the pin' : 'Each side'}: {loading.below.perSide.map(fmtPlate).join(', ')} lb">
 									{#each loading.below.perSide as w}
 										<span class="plate num" style="height: {Math.round(18 + Math.min(w, 45) * 0.6)}px">{fmtPlate(w)}</span>
 									{/each}
 								</span>
 							{/if}
-							{#if Number(inputWeight) >= barWeight && !loading.below.exact}
+							{#if Number(inputWeight) >= base && !loading.below.exact}
 								<span class="body-s nomake">Can’t make {fmtLb(Number(inputWeight))} with your plates: {fmtLb(loading.below.total)}{loading.above ? ` or ${fmtLb(loading.above.total)}` : ''} lb</span>
 							{/if}
 						</div>

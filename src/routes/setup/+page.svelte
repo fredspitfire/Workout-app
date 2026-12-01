@@ -103,7 +103,7 @@
 		</div>
 		<p class="pad body-s variant hint">Exercises are matched to this. Bodyweight is always available.</p>
 
-		{#if ownedTypes.has('barbell')}
+		{#if ownedTypes.has('barbell') || ownedTypes.has('cable')}
 			<h2 class="section-title">Plates</h2>
 			<input type="hidden" name="platesSection" value="1" />
 			<div class="pad grid2">
@@ -112,7 +112,7 @@
 					<label class="field"><input type="number" inputmode="numeric" name="plate_{w}" min="0" max="10" value={owned.get(w) ?? 0} /><span class="label">{w} lb pairs</span></label>
 				{/each}
 			</div>
-			<p class="pad body-s variant hint">How many pairs of each plate you own. The workout screen shows what to load on each side of the bar.</p>
+			<p class="pad body-s variant hint">How many pairs of each plate you own. The workout screen shows what to load on each side of the bar, or on the cable pin.</p>
 		{/if}
 
 		<h2 class="section-title">Training</h2>

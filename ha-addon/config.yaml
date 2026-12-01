@@ -1,5 +1,5 @@
 name: Training Coach
-version: "1.12.0"
+version: "1.12.1"
 slug: coach
 description: Personal adaptive training coach — self-hosted PWA
 url: https://github.com/fredspitfire/Workout-app
