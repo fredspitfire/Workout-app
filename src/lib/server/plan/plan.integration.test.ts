@@ -112,11 +112,13 @@ describe('plan integration', () => {
 	it('Can’t today moves the session and blocks that day', async () => {
 		await generatePlan(db, MON);
 		const wedRide = (await week()).find((x) => x.date === '2026-12-02')!;
-		const r = await applyCheckin(db, wedRide.id, 'skip');
+		const r = await applyCheckin(db, wedRide.id, 'skip', { now: at('2026-12-02') });
 		expect(r.ok).toBe(true);
 		const w = await week();
 		expect(w.some((x) => x.date === '2026-12-02' && x.status === 'planned')).toBe(false);
-		expect(w.find((x) => x.id === wedRide.id)?.date).not.toBe('2026-12-02');
+		// Moved to another day, or dropped for the week when nothing fits (the phase extends).
+		const ride = w.find((x) => x.id === wedRide.id)!;
+		expect(ride.status === 'skipped' || ride.date !== '2026-12-02').toBe(true);
 		expect(r.summary).toMatch(/moved to|doesn't fit/);
 	});
 

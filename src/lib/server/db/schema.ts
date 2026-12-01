@@ -278,6 +278,8 @@ export const loggedCardio = sqliteTable('logged_cardio', {
 	/** JSON [[t, bpm], ...] (seconds from start), when a stream is available. */
 	hrStream: text('hr_stream'),
 	note: text('note'),
+	/** JSON CardioState from just before this ride's progression ran (lets a merge redo it). */
+	stateBefore: text('state_before'),
 	createdAt: integer('created_at').notNull().$defaultFn(now)
 });
 

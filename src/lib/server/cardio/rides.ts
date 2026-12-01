@@ -56,7 +56,7 @@ export async function getCardioState(db: DB): Promise<CardioState> {
 	};
 }
 
-async function saveCardioState(db: DB, s: CardioState) {
+export async function saveCardioState(db: DB, s: CardioState) {
 	await db
 		.insert(schema.cardioState)
 		.values({ id: 1, ...s, updatedAt: Date.now() })
@@ -128,7 +128,8 @@ export interface LogRideResult {
  * Save a ride, analyse it, and update progression and zones. Idempotent per
  * Wahoo workout (externalId). Marks the planned session completed.
  */
-export async function logRide(db: DB, input: LogRideInput): Promise<LogRideResult | null> {
+export async function logRide(db: DB, input: LogRideInput, opts: { progress?: boolean } = {}): Promise<LogRideResult | null> {
+	const progress = opts.progress ?? true;
 	if (input.externalId) {
 		const [dup] = await db.select({ id: schema.loggedCardio.id }).from(schema.loggedCardio).where(eq(schema.loggedCardio.externalId, input.externalId));
 		if (dup) return null;
@@ -201,7 +202,8 @@ export async function logRide(db: DB, input: LogRideInput): Promise<LogRideResul
 			source: input.source,
 			externalId: input.externalId ?? null,
 			hrStream: samples ? JSON.stringify(samples.map((s) => [s.t, s.bpm])) : null,
-			note: input.note ?? null
+			note: input.note ?? null,
+			stateBefore: progress && view && kind !== 'other' ? JSON.stringify(state) : null
 		})
 		.returning({ id: schema.loggedCardio.id });
 
@@ -212,7 +214,7 @@ export async function logRide(db: DB, input: LogRideInput): Promise<LogRideResul
 	}
 
 	// ---- progression
-	if (view && kind !== 'other') {
+	if (progress && view && kind !== 'other') {
 		const rpe = input.rpe ?? session?.rpe ?? null;
 		let outcome: RideOutcome;
 		if (kind === 'z2') {

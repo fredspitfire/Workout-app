@@ -3,6 +3,17 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.12.2 — 2026-11-30
+
+- **One ride, not two.** The TICKR keeps its own copy of a ride and uploads it
+  as a separate Wahoo workout, so rides were imported twice. Wahoo rides that
+  overlap in time are now merged: the planned-ride match is kept, the length
+  comes from the longer recording, and heart rate from the more complete one
+  (the strap's copy survives a Bluetooth dropout). If the first copy to arrive
+  was short, progression is redone on the merged ride. Existing duplicates are
+  merged at startup (12 pairs, back to 2023).
+- CI: a check-in test depended on the real date; it now uses a fixed one.
+
 ## 1.12.1 — 2026-11-30
 
 - **Plates on the cable.** The cable is plate-loaded, so cable exercises now

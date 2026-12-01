@@ -15,6 +15,7 @@ import type { HrSample } from '../../engine/cardio.ts';
 import { logRide } from '../cardio/rides.ts';
 import { parseFitHr } from './fit.ts';
 import type { WahooApi, WahooWorkout } from './client.ts';
+import { mergedIds, mergeDuplicateRides } from './dedupe.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 
@@ -60,8 +61,10 @@ export async function syncWahoo(db: DB, wahoo: WahooApi, now = new Date()): Prom
 	const out: WahooSyncResult = { imported: 0, skipped: 0, notes: [] };
 	try {
 		const workouts = await wahoo.listWorkouts();
+		const merged = await mergedIds(db);
 		for (const w of workouts) {
 			const externalId = `wahoo:${w.id}`;
+			if (merged.has(externalId)) continue; // folded into another copy of the same ride
 			const [seen] = await db.select({ id: schema.loggedCardio.id }).from(schema.loggedCardio).where(eq(schema.loggedCardio.externalId, externalId));
 			if (seen) continue;
 			const start = new Date(w.starts);
@@ -100,6 +103,7 @@ export async function importWorkout(
 	const [seen] = await db.select({ id: schema.loggedCardio.id }).from(schema.loggedCardio).where(eq(schema.loggedCardio.externalId, externalId));
 	if (seen) return null;
 	if (isNonRide(w)) return importLiftHr(db, wahoo, w);
+	if ((await mergedIds(db)).has(externalId)) return null;
 	const start = new Date(w.starts);
 	if (Number.isNaN(start.getTime())) return null;
 
@@ -151,6 +155,8 @@ export async function importWorkout(
 		externalId,
 		note: w.name ?? null
 	});
+	// The strap's offline copy and the app's copy of one ride: fold them together.
+	if (res && (await mergeDuplicateRides(db))) notes.push('Merged with another recording of the same ride.');
 	return res ? { notes: [...notes, ...res.notes] } : null;
 }
 

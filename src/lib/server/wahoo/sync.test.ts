@@ -6,6 +6,7 @@ import * as schema from '../db/schema.ts';
 import { testDb, type TestDb } from '../../../test/db.ts';
 import { generatePlan } from '../plan/generatePlan.ts';
 import { syncWahoo, alignToTimer, removeNonRides } from './sync.ts';
+import { sameRide, planMerge } from './dedupe.ts';
 import type { WahooApi } from './client.ts';
 
 let t: TestDb;
@@ -16,6 +17,15 @@ function rideFit(start: Date, minutes = 32): Uint8Array {
 	const enc = new Encoder();
 	enc.onMesg(Profile.MesgNum.FILE_ID, { type: 'activity', manufacturer: 'development', product: 0, timeCreated: start, serialNumber: 1 } as never);
 	for (let i = 0; i <= minutes * 60; i++) enc.onMesg(Profile.MesgNum.RECORD, { timestamp: new Date(start.getTime() + i * 1000), heartRate: 135 + (i % 3) } as never);
+	return enc.close();
+}
+
+/** HR for the first `hrMinutes` only (a sensor that dropped out), over a `minutes` file. */
+function partialFit(start: Date, minutes: number, hrMinutes: number): Uint8Array {
+	const enc = new Encoder();
+	enc.onMesg(Profile.MesgNum.FILE_ID, { type: 'activity', manufacturer: 'development', product: 0, timeCreated: start, serialNumber: 1 } as never);
+	for (let i = 0; i <= minutes * 60; i++)
+		enc.onMesg(Profile.MesgNum.RECORD, { timestamp: new Date(start.getTime() + i * 1000), ...(i <= hrMinutes * 60 ? { heartRate: 135 + (i % 3) } : {}) } as never);
 	return enc.close();
 }
 
@@ -132,5 +142,60 @@ describe('alignToTimer', () => {
 		expect(alignToTimer(samples, fitStart, null)).toEqual(samples);
 		// Implausible offset (> 30 min) → keep the recording's clock.
 		expect(alignToTimer(samples, fitStart, fitStart.getTime() + 3_600_000)).toEqual(samples);
+	});
+});
+
+describe('duplicate recordings of one ride', () => {
+	const start = new Date('2026-12-02T20:05:00');
+	const min = 60_000;
+
+	it('spots overlapping recordings and picks what to keep', () => {
+		const t = start.getTime();
+		expect(sameRide({ startedAt: t, durationS: 1200 }, { startedAt: t + 3 * min, durationS: 1000 })).toBe(true);
+		expect(sameRide({ startedAt: t, durationS: 1200 }, { startedAt: t + 19 * min, durationS: 1200 })).toBe(false);
+		expect(sameRide({ startedAt: null, durationS: 1200 }, { startedAt: t, durationS: 1200 })).toBe(false);
+		const strap = { id: 1, sessionId: 9, durationS: 990, hrStream: JSON.stringify([[0, 120], [1, 121], [2, 122]]) };
+		const app = { id: 2, sessionId: null as number | null, durationS: 1200, hrStream: JSON.stringify([[0, 120]]) };
+		const m = planMerge(app, strap);
+		expect(m.keep).toBe(strap); // matched to the plan
+		expect(m.timing).toBe(app); // the longer recording
+		expect(m.hr).toBe(strap); // more readings
+	});
+
+	it('merges the strap copy and the app copy into one ride and redoes progression', async () => {
+		// Strap: starts 2 min early, 20 min, full HR. App: 32 min, HR drops out after 15.
+		const strapStart = new Date(start.getTime() - 2 * min);
+		const fits: Record<number, Uint8Array> = { 601: rideFit(strapStart, 20), 602: partialFit(start, 32, 15) };
+		const durations: Record<number, number> = { 601: 1200, 602: 1920 };
+		const api: WahooApi = {
+			listWorkouts: async () => [
+				{ id: 601, starts: strapStart.toISOString(), name: 'TICKR Offline' },
+				{ id: 602, starts: start.toISOString(), name: 'Indoor Cycling' }
+			],
+			summary: async (id) => ({ duration_active_accum: String(durations[id]), file: { url: `https://cdn/${id}.fit` } }),
+			download: async (url) => fits[Number(url.match(/(\d+)\.fit/)![1])]
+		};
+		const r = await syncWahoo(db, api, new Date('2026-12-02T22:00:00'));
+		expect(r.imported).toBe(2);
+
+		const rows = await db.select().from(schema.loggedCardio);
+		expect(rows).toHaveLength(1);
+		const [ride] = rows;
+		expect(ride.externalId).toBe('wahoo:601'); // the copy matched to the plan
+		expect(ride.sessionId).not.toBeNull();
+		expect(ride.kind).toBe('z2');
+		expect(ride.durationS).toBe(1920); // the app's full length
+		expect(ride.startedAt).toBe(start.getTime());
+		expect(ride.note).toBe('Indoor Cycling');
+		expect(JSON.parse(ride.hrStream!).length).toBeGreaterThan(1100); // the strap's full stream
+
+		// 20 min alone missed the 90% bar; the merged 32 min earns the ride.
+		const [st] = await db.select().from(schema.cardioState);
+		expect(st.z2Streak).toBe(1);
+
+		// A later sync never brings the dropped copy back.
+		const again = await syncWahoo(db, api, new Date('2026-12-02T22:30:00'));
+		expect(again.imported).toBe(0);
+		expect(await db.select().from(schema.loggedCardio)).toHaveLength(1);
 	});
 });

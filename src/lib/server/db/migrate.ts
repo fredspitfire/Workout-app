@@ -324,6 +324,7 @@ export const COLUMNS: { table: string; column: string; ddl: string }[] = [
 	{ table: 'profile', column: 'bar_weight', ddl: "real DEFAULT 45 NOT NULL" },
 	{ table: 'profile', column: 'plates', ddl: `text DEFAULT '${DEFAULT_PLATES}' NOT NULL` },
 	{ table: 'planned_exercises', column: 'superset_group', ddl: "integer" },
+	{ table: 'logged_cardio', column: 'state_before', ddl: "text" },
 ];
 
 async function tableColumns(client: Client, table: string): Promise<Set<string>> {

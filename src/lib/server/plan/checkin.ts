@@ -34,7 +34,7 @@ export async function applyCheckin(
 	db: DB,
 	sessionId: number,
 	level: CheckinLevel,
-	opts: { source?: 'tap' | 'notification' | 'ai'; timeCapMin?: number | null; note?: string } = {}
+	opts: { source?: 'tap' | 'notification' | 'ai'; timeCapMin?: number | null; note?: string; now?: Date } = {}
 ): Promise<CheckinResult> {
 	const [session] = await db.select().from(schema.plannedSessions).where(eq(schema.plannedSessions.id, sessionId));
 	if (!session) return { ok: false, summary: 'That session no longer exists.', moves: [] };
@@ -58,7 +58,7 @@ export async function applyCheckin(
 	let moves: Move[] = [];
 	// Days freed or blocked change the week; re-plan what hasn't happened yet.
 	if (level === 'skip' || level === 'sore' || session.checkin === 'skip' || session.checkin === 'sore') {
-		moves = await reflowWeek(db);
+		moves = await reflowWeek(db, opts.now);
 	}
 
 	const what = session.kind === 'lift' ? (session.template ?? 'Lift') : 'Ride';
