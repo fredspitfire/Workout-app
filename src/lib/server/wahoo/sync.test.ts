@@ -90,13 +90,47 @@ describe('syncWahoo', () => {
 		expect(api.calls.filter((c) => c.startsWith('summary'))).toHaveLength(1);
 	});
 
-	it('keeps a workout with no planned ride as “other” (no progression)', async () => {
+	it('keeps an extra ride (the week’s rides all done) as “other” (no progression)', async () => {
+		await db.update(schema.plannedSessions).set({ status: 'completed' }).where(eq(schema.plannedSessions.kind, 'cardio'));
 		const mon = new Date('2026-11-30T19:00:00'); // Monday: no ride planned
 		const api = fakeApi([{ id: 777, starts: mon.toISOString() }], rideFit(mon, 20));
 		await syncWahoo(db, api, new Date('2026-11-30T22:00:00'));
 		const [logged] = await db.select().from(schema.loggedCardio);
 		expect(logged.kind).toBe('other');
 		expect(logged.sessionId).toBeNull();
+	});
+
+	it('counts a ride done on another day as that week’s Zone 2 ride', async () => {
+		const [z2] = await db
+			.select({ id: schema.plannedSessions.id, date: schema.plannedSessions.date })
+			.from(schema.plannedSessions)
+			.innerJoin(schema.plannedCardio, eq(schema.plannedCardio.sessionId, schema.plannedSessions.id))
+			.where(eq(schema.plannedCardio.kind, 'z2'));
+		expect(z2.date).toBe('2026-12-02');
+		const tue = new Date('2026-12-01T07:00:00'); // Tuesday morning: no ride planned
+		const api = fakeApi([{ id: 778, starts: tue.toISOString() }], rideFit(tue, 32));
+		const r = await syncWahoo(db, api, new Date('2026-12-01T09:00:00'));
+		expect(r.notes.join(' ')).toMatch(/different day/);
+		const [logged] = await db.select().from(schema.loggedCardio);
+		expect(logged.sessionId).toBe(z2.id);
+		expect(logged.kind).toBe('z2');
+		const [s] = await db.select().from(schema.plannedSessions).where(eq(schema.plannedSessions.id, z2.id));
+		expect(s).toMatchObject({ date: '2026-12-01', status: 'completed' });
+	});
+
+	it('fills a ride slot that didn’t fit this week', async () => {
+		await db.update(schema.plannedSessions).set({ status: 'completed' }).where(eq(schema.plannedSessions.kind, 'cardio'));
+		await db.update(schema.profile).set({ ridesPerWeek: 3 });
+		const mon = new Date('2026-11-30T19:00:00');
+		const api = fakeApi([{ id: 779, starts: mon.toISOString() }], rideFit(mon, 32));
+		const r = await syncWahoo(db, api, new Date('2026-11-30T22:00:00'));
+		expect(r.notes.join(' ')).toMatch(/didn’t fit/);
+		const [logged] = await db.select().from(schema.loggedCardio);
+		expect(logged.kind).toBe('z2');
+		const [s] = await db.select().from(schema.plannedSessions).where(eq(schema.plannedSessions.id, logged.sessionId!));
+		expect(s).toMatchObject({ date: '2026-11-30', kind: 'cardio', status: 'completed' });
+		const [st] = await db.select().from(schema.cardioState);
+		expect(st.z2Streak).toBe(1); // 32 easy-ish minutes against a 30-min ride
 	});
 
 	it('files strength sessions as lift heart rate, not rides, and cleans up old ones', async () => {

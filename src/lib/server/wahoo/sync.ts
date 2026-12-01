@@ -8,14 +8,15 @@
  * is kept as an "other" workout (shows in History, doesn't touch progression).
  */
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
-import { and, eq, like, sql } from 'drizzle-orm';
+import { and, eq, gte, like, lte, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
-import { localIso } from '../../engine/dates.ts';
+import { addDays, localIso } from '../../engine/dates.ts';
 import type { HrSample } from '../../engine/cardio.ts';
 import { logRide } from '../cardio/rides.ts';
 import { parseFitHr } from './fit.ts';
 import type { WahooApi, WahooWorkout } from './client.ts';
-import { mergedIds, mergeDuplicateRides } from './dedupe.ts';
+import { mergedIds, mergeDuplicateRides, sameRide } from './dedupe.ts';
+import { sessionForRide, MATCH_NOTE } from '../cardio/match.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 
@@ -125,11 +126,19 @@ export async function importWorkout(
 	}
 
 	const date = localIso(start);
-	// The planned ride that day that isn't done yet.
-	const [session] = await db
-		.select()
-		.from(schema.plannedSessions)
-		.where(and(eq(schema.plannedSessions.date, date), eq(schema.plannedSessions.kind, 'cardio'), eq(schema.plannedSessions.status, 'planned')));
+	const durationS =
+		num(summary.duration_active_accum) ?? num(summary.duration_total_accum) ?? (fitDuration || (num(w.minutes) ?? 0) * 60);
+
+	// Another recording of a ride already logged (the strap's copy): no plan match,
+	// the merge below folds it in. Otherwise find the planned ride it counts as.
+	const nearby = await db
+		.select({ startedAt: schema.loggedCardio.startedAt, durationS: schema.loggedCardio.durationS })
+		.from(schema.loggedCardio)
+		.where(and(eq(schema.loggedCardio.source, 'wahoo'), gte(schema.loggedCardio.date, addDays(date, -1)), lte(schema.loggedCardio.date, addDays(date, 1))));
+	const copy = nearby.some((r) => sameRide(r, { startedAt: start.getTime(), durationS }));
+	const match = copy ? null : await sessionForRide(db, date);
+	const session = match?.session;
+	if (match && match.how !== 'planned') notes.push(MATCH_NOTE[match.how]);
 
 	let timerStart: number | null = null;
 	if (session?.phaseLog) {
@@ -140,9 +149,6 @@ export async function importWorkout(
 		}
 	}
 	if (samples && fitStart) samples = alignToTimer(samples, fitStart, timerStart);
-
-	const durationS =
-		num(summary.duration_active_accum) ?? num(summary.duration_total_accum) ?? (fitDuration || (num(w.minutes) ?? 0) * 60);
 
 	const res = await logRide(db, {
 		sessionId: session?.id ?? null,

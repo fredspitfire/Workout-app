@@ -3,6 +3,15 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.13.0 — 2026-11-30
+
+- **Unplanned rides count.** A Wahoo ride on a day with no ride planned now
+  counts toward progression when it stands in for one: it takes the place of
+  a Zone 2 ride planned for another day that week (judged against that ride,
+  then moved to the day you rode), or fills a ride slot that didn't fit around
+  games and busy days. Rides beyond the week's count stay extras. Hard rides
+  are never swapped for an unplanned one.
+
 ## 1.12.2 — 2026-11-30
 
 - **One ride, not two.** The TICKR keeps its own copy of a ride and uploads it
