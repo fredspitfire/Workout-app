@@ -69,7 +69,10 @@ export const profile = sqliteTable('profile', {
 	// --- plate calculator ---
 	barWeight: real('bar_weight').notNull().default(45),
 	/** JSON { "45": 2, "25": 2, ... }: plate weight → pairs owned. */
-	plates: text('plates').notNull().default(DEFAULT_PLATES)
+	plates: text('plates').notNull().default(DEFAULT_PLATES),
+
+	/** JSON list of exercise ids the owner can't do at home: never planned. */
+	blockedExercises: text('blocked_exercises').notNull().default('[]')
 });
 
 /** What you own. Drives which exercises are possible and the smallest weight jump. */
@@ -252,6 +255,9 @@ export const exerciseState = sqliteTable('exercise_state', {
 	currentTop: real('current_top').notNull(),
 	consecutiveMisses: integer('consecutive_misses').notNull().default(0),
 	lastRepTarget: integer('last_rep_target'),
+	/** Weight of the last workout of this lift, and what it earned (flat sets). */
+	lastWeight: real('last_weight'),
+	lastVerdict: text('last_verdict').$type<'progress' | 'hold' | 'stall' | 'regress'>(),
 	updatedAt: integer('updated_at').notNull().$defaultFn(now)
 });
 

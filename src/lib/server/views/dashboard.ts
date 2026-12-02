@@ -58,6 +58,7 @@ export const loadDashboard = async () => {
 		sets: number;
 		perSetIncrement: number | null;
 		increment: number;
+		isCompound: boolean;
 	}> = [];
 	let liftNotes: string[] = [];
 	let ride: Awaited<ReturnType<typeof rideView>> = null;
@@ -106,7 +107,8 @@ export const loadDashboard = async () => {
 					repMax: schema.plannedExercises.repMax,
 					sets: schema.plannedExercises.sets,
 					perSetIncrement: schema.plannedExercises.perSetIncrement,
-					increment: schema.exercises.defaultIncrement
+					increment: schema.exercises.defaultIncrement,
+					isCompound: schema.exercises.isCompound
 				})
 				.from(schema.plannedExercises)
 				.innerJoin(schema.exercises, eq(schema.exercises.id, schema.plannedExercises.exerciseId))

@@ -3,6 +3,33 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.14.0 — 2026-12-01
+
+Fixes from the first real workout.
+
+- **Same weight every set.** Main lifts no longer ramp up set by set: every
+  working set is at one weight (up to 3 sets; the warm-ups do the building
+  up). The weight goes up next time only when every set reached the top of
+  the rep range. Miss a rep and it holds; a set below the range twice in a
+  row backs it off ~10%. A tired check-in never moves it up.
+- **What you can do at home.** Your own lifts imported from JEFIT (barbell
+  calf raise, hanging knee raise, split squats, cable leg curl, rows, presses…)
+  are now tagged so the planner can pick them, ranked by how much you've done
+  them. New **Can't do at home** list in Setup: those exercises are never
+  planned and get swapped out of the current week.
+- **Quick swap** on the workout screen, before an exercise's first set: same
+  sets and reps, the coach sets the weight, your own lifts first. Optionally
+  marks the old one as can't-do. The exercise you pick is planned first in
+  that slot from then on.
+- **Exercise pictures**: start and end position, alternating, from the public-
+  domain free-exercise-db. Tap for a big view.
+- **Rest timer for warm-ups**: ticking a warm-up starts a 1-minute rest
+  (90 s after the last one).
+- **Screen stays on** during a workout (after the first tap). Uses the Wake
+  Lock API over HTTPS, a silent looping video on plain http.
+- **Supersets are built on the Plan tab** (new Workouts section), not during
+  the workout. The workout screen still runs them in rounds.
+
 ## 1.13.0 — 2026-11-30
 
 - **Unplanned rides count.** A Wahoo ride on a day with no ride planned now

@@ -9,6 +9,7 @@ import { wahooConfigured, loadTokens, exchangeCode, forgetTokens, redirectUri, r
 import { wahooImportedCount } from '$lib/server/wahoo/sync';
 import { getHistoryImport, startHistoryImport } from '$lib/server/wahoo/history';
 import { sendTestNotification } from '$lib/server/notify/service';
+import { blockedIds, setBlocked, replaceBlocked } from '$lib/server/plan/library';
 import type { PageServerLoad, Actions } from './$types';
 
 // The equipment.type column is a typed union in the schema; mirror it so the
@@ -56,7 +57,12 @@ export const load: PageServerLoad = async () => {
 		imported: await wahooImportedCount(db),
 		history: await getHistoryImport(db)
 	};
-	return { profile: profile ?? null, commitments, equipment, ha, calendars, notifyTargets, haError, busyCalendars, wahoo };
+	// Exercises you can't do at home, and the library to pick more from.
+	const all = await db.select({ id: schema.exercises.id, name: schema.exercises.name }).from(schema.exercises);
+	const blockedSet = await blockedIds(db);
+	const blocked = all.filter((e) => blockedSet.has(e.id)).sort((a, b) => a.name.localeCompare(b.name));
+	const library = [...new Set(all.map((e) => e.name.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+	return { profile: profile ?? null, commitments, equipment, ha, calendars, notifyTargets, haError, busyCalendars, wahoo, blocked, library };
 };
 
 const hmToMin = (v: FormDataEntryValue | null, fallback: number): number => {
@@ -89,6 +95,25 @@ const intIn = (v: FormDataEntryValue | null, min: number, max: number, fallback:
 };
 
 export const actions: Actions = {
+	/** Add an exercise to the can't-do list (by name) and swap it out of this week. */
+	blockAdd: async ({ request }) => {
+		const name = String((await request.formData()).get('name') ?? '').trim().toLowerCase();
+		if (!name) return fail(400, { blockError: 'Type an exercise name.' });
+		const matches = (await db.select({ id: schema.exercises.id, name: schema.exercises.name }).from(schema.exercises)).filter(
+			(e) => e.name.trim().toLowerCase() === name
+		);
+		if (!matches.length) return fail(400, { blockError: 'No exercise by that name. Pick one from the list.' });
+		await setBlocked(db, [...(await blockedIds(db)), ...matches.map((m) => m.id)]);
+		const swapped = await replaceBlocked(db);
+		return { blockNote: swapped.length ? `Swapped this week: ${swapped.join(', ')}.` : 'Added.' };
+	},
+	blockRemove: async ({ request }) => {
+		const id = Number((await request.formData()).get('id'));
+		const now = await blockedIds(db);
+		now.delete(id);
+		await setBlocked(db, now);
+		return { blockNote: 'Removed. It can be planned again from next week.' };
+	},
 	syncNow: async () => {
 		const r = await runCalendarSync();
 		if (!r) return fail(400, { syncMsg: 'Home Assistant isn’t reachable from the app.' });

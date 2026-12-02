@@ -6,7 +6,7 @@
 	import AdjustSheet from '$lib/ui/AdjustSheet.svelte';
 	import { buildWeek, PHASES, phaseLabel, GOAL_LABELS, CHECKIN_LABELS, wdShort, dayNum, dayShort } from '$lib/ui/week';
 
-	let { data } = $props();
+	let { data, form } = $props();
 
 	const days = $derived(buildWeek(data));
 	const unplaced = $derived(data.week.filter((w) => w.status === 'skipped'));
@@ -23,6 +23,26 @@
 	let gameSheet = $state<Sheet>();
 	let newBlockSheet = $state<Sheet>();
 	let adjust = $state<AdjustSheet>();
+
+	// Supersets and circuits are built here, ahead of the workout.
+	let ssSheet = $state<Sheet>();
+	let ssId = $state<number | null>(null);
+	const ssWorkout = $derived(data.workouts.find((w) => w.id === ssId) ?? null);
+	function openSupersets(id: number) {
+		ssId = id;
+		ssSheet?.open();
+	}
+	type WEx = (typeof data.workouts)[number]['exercises'][number];
+	function groupsOf(exs: WEx[]) {
+		const m = new Map<number, WEx[]>();
+		for (const e of exs) if (e.supersetGroup !== null) m.set(e.supersetGroup, [...(m.get(e.supersetGroup) ?? []), e]);
+		return [...m.entries()].map(([g, members], i) => ({ g, letter: String.fromCharCode(65 + i), members }));
+	}
+	function tagOf(exs: WEx[], e: WEx): string | null {
+		if (e.supersetGroup === null) return null;
+		const grp = groupsOf(exs).find((x) => x.g === e.supersetGroup);
+		return grp ? `${grp.letter}${grp.members.indexOf(e) + 1}` : null;
+	}
 </script>
 
 <svelte:head><title>Plan · Coach</title></svelte:head>
@@ -68,6 +88,32 @@
 		</ol>
 		{#if unplaced.length}
 			<p class="banner body-m"><Icon name="info" size={20} />Couldn’t fit {unplaced.map((u) => u.label).join(', ')} this week. The phase extends rather than skipping the work.</p>
+		{/if}
+
+		{#if data.workouts.length}
+			<h2 class="section-title">Workouts</h2>
+			<p class="body-m variant pad">Pair exercises into supersets or circuits here: one set of each in turn, then rest. Next week’s plan keeps them together.</p>
+			<div class="workouts pad">
+				{#each data.workouts as w}
+					<section class="wcard">
+						<header class="whead">
+							<span class="title-m">{w.label}</span>
+							<span class="body-s variant">{dayShort(w.date)}</span>
+						</header>
+						<ul class="wlist">
+							{#each w.exercises as e}
+								{@const tag = tagOf(w.exercises, e)}
+								<li class="body-m" class:grouped={tag !== null}>
+									{#if tag}<span class="sstag label-m num">{tag}</span>{/if}{e.name}
+								</li>
+							{/each}
+						</ul>
+						{#if w.exercises.length > 1}
+							<button class="btn outlined with-icon" type="button" onclick={() => openSupersets(w.id)}><Icon name="link" size={18} />Supersets</button>
+						{/if}
+					</section>
+				{/each}
+			</div>
 		{/if}
 
 		<h2 class="section-title">Games</h2>
@@ -176,6 +222,46 @@
 	</form>
 </Sheet>
 
+<Sheet bind:this={ssSheet} title={ssWorkout ? `Supersets · ${ssWorkout.label}` : 'Supersets'}>
+	{#if ssWorkout}
+		{@const groups = groupsOf(ssWorkout.exercises)}
+		{@const free = ssWorkout.exercises.filter((e) => e.supersetGroup === null)}
+		<div class="sheetform">
+			{#each groups as grp}
+				<form method="POST" action="?/ungroup" use:enhance class="ssrow">
+					<input type="hidden" name="sessionId" value={ssWorkout.id} />
+					<input type="hidden" name="group" value={grp.g} />
+					<span class="sstag label-m">{grp.letter}</span>
+					<span class="body-m ssnames">{grp.members.map((m) => m.name).join(' + ')}</span>
+					<button class="btn text danger" type="submit">Remove</button>
+				</form>
+			{/each}
+			{#if free.length >= 2}
+				<form method="POST" action="?/group" use:enhance class="sheetform">
+					<input type="hidden" name="sessionId" value={ssWorkout.id} />
+					<p class="label-l">{groups.length ? 'Another one' : 'Pick two or more'}</p>
+					<div class="pickchips">
+						{#each free as e}
+							<label>
+								<input class="chip-input" type="checkbox" name="plannedId" value={e.plannedId} />
+								<span class="chip"><span class="chip-check"><Icon name="check" size={18} /></span>{e.name}</span>
+							</label>
+						{/each}
+					</div>
+					<p class="body-s variant">Two make a superset, three or more a circuit.</p>
+					{#if form?.groupError}<p class="body-m err" role="alert">{form.groupError}</p>{/if}
+					<div class="row end">
+						<button class="btn text" type="button" onclick={() => ssSheet?.close()}>Done</button>
+						<button class="btn filled" type="submit">Group them</button>
+					</div>
+				</form>
+			{:else}
+				<div class="row end"><button class="btn filled" type="button" onclick={() => ssSheet?.close()}>Done</button></div>
+			{/if}
+		</div>
+	{/if}
+</Sheet>
+
 <Sheet bind:this={newBlockSheet} title="Start a new block?">
 	<form method="POST" action="?/generate" class="sheetform" use:enhance>
 		<p class="body-l">This replaces the current plan with a fresh block at On-Ramp, week 1. Your logged lifts and rides stay, and the weights still come from them.</p>
@@ -194,6 +280,65 @@
 	}
 	.pad {
 		padding: 0 var(--gutter);
+	}
+	.workouts {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+	.wcard {
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+		padding: 16px;
+		border-radius: var(--shape-lg);
+		background: var(--c-card);
+	}
+	.wcard .btn {
+		align-self: flex-start;
+	}
+	.whead {
+		display: flex;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 12px;
+	}
+	.wlist {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+	}
+	.wlist li {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+	}
+	.sstag {
+		display: inline-grid;
+		place-items: center;
+		min-width: 28px;
+		height: 22px;
+		padding: 0 4px;
+		border-radius: var(--shape-xs);
+		background: var(--c-ink);
+		color: var(--c-bg);
+	}
+	.ssrow {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.ssnames {
+		flex: 1;
+		min-width: 0;
+	}
+	.pickchips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px;
 	}
 	.empty {
 		padding: 32px var(--gutter);

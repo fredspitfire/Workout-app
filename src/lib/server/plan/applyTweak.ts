@@ -7,30 +7,13 @@
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import { and, asc, eq } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
-import { roundToIncrement } from '../../engine/index.ts';
-import { loadContext, DEFAULT_TOP, DEFAULT_ACC, type ExCtx } from './generatePlan.ts';
+import { loadContext } from './generatePlan.ts';
+import { alternativesFor, swapPlanned } from './library.ts';
 import { tweakPlan, type TweakExercise } from '../ai/tweakPlan.ts';
 import { applyCheckin } from './checkin.ts';
 import { localIso } from '../../engine/dates.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
-
-/** Alternatives for one exercise: same movement group or same muscle, capped. */
-function alternativesFor(current: ExCtx, ctx: ExCtx[]): ExCtx[] {
-	const seen = new Set<number>([current.id]);
-	const out: ExCtx[] = [current];
-	for (const e of ctx) {
-		if (seen.has(e.id)) continue;
-		const sameGroup = current.group && e.group === current.group;
-		const sameMuscle = current.muscle !== 'unknown' && e.muscle === current.muscle;
-		if (sameGroup || sameMuscle) {
-			seen.add(e.id);
-			out.push(e);
-		}
-	}
-	out.sort((a, b) => Number(b.hasHistory) - Number(a.hasHistory) || a.name.localeCompare(b.name));
-	return out.slice(0, 8);
-}
 
 export interface TweakOutcome {
 	ok: boolean;
@@ -46,7 +29,8 @@ export async function applyTweak(db: DB, request: string): Promise<TweakOutcome>
 		.select({
 			plannedId: schema.plannedExercises.id,
 			exerciseId: schema.plannedExercises.exerciseId,
-			type: schema.plannedExercises.prescriptionType,
+			compound: schema.exercises.isCompound,
+			status: schema.plannedSessions.status,
 			date: schema.plannedSessions.date,
 			name: schema.exercises.name
 		})
@@ -61,11 +45,11 @@ export async function applyTweak(db: DB, request: string): Promise<TweakOutcome>
 
 	const exercises: TweakExercise[] = rows.map((r) => {
 		const cur = ctxById.get(r.exerciseId);
-		const options = cur ? alternativesFor(cur, ctx) : [];
+		const options = cur ? [cur, ...alternativesFor(cur, ctx, 7)] : [];
 		return {
 			plannedId: r.plannedId,
 			name: r.name,
-			role: r.type === 'ramp' ? 'compound' : 'accessory',
+			role: r.compound ? 'compound' : 'accessory',
 			day: r.date,
 			options: options.map((o) => ({ id: o.id, name: o.name }))
 		};
@@ -80,17 +64,7 @@ export async function applyTweak(db: DB, request: string): Promise<TweakOutcome>
 		const row = rowByPlanned.get(swap.plannedId);
 		const next = ctxById.get(swap.newId);
 		if (!row || !next) continue;
-		const ramp = row.type === 'ramp';
-		const inc = next.increment || 5;
-		const base = next.top ?? (ramp ? DEFAULT_TOP : DEFAULT_ACC)[next.equipmentType] ?? (ramp ? 45 : 25);
-		await db
-			.update(schema.plannedExercises)
-			.set({
-				exerciseId: next.id,
-				topWeight: roundToIncrement(base * (ramp ? 0.9 : 1), inc),
-				perSetIncrement: ramp ? Math.max(inc * 2, 5) : null
-			})
-			.where(eq(schema.plannedExercises.id, swap.plannedId));
+		if (row.status === 'completed' || !(await swapPlanned(db, swap.plannedId, next.id, ctx))) continue;
 		changed++;
 	}
 

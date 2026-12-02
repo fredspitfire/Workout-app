@@ -5,8 +5,8 @@
  * session is shown, so "As planned" undoes it instantly and the plan's real
  * progression state is never touched by a tired day.
  *
- *  - Tired: no progression attempt today. The ramp's top set goes back to last
- *    week's level (previous phase's intensity), and each accessory loses a set.
+ *  - Tired: no progression attempt today. Main lifts go back to last week's
+ *    level (previous phase's intensity), and each accessory loses a set.
  *  - Short on time: keep the first N exercises that fit the cap (templates list
  *    compounds first, so accessories drop first).
  */
@@ -33,6 +33,8 @@ export const MINUTES_PER_EXERCISE = 9;
 
 export interface LiftLine {
 	type: 'ramp' | 'straight';
+	/** Main lift (flat sets since v1.14; older plans marked these 'ramp'). */
+	isCompound?: boolean | null;
 	topWeight: number;
 	sets: number;
 	increment: number;
@@ -57,7 +59,7 @@ export function adjustLiftSession<T extends LiftLine>(exercises: T[], phase: Pha
 		let held = 0;
 		let trimmed = 0;
 		out = out.map((e) => {
-			if (e.type === 'ramp') {
+			if (e.isCompound ?? e.type === 'ramp') {
 				if (ratio < 1) {
 					const top = Math.min(e.topWeight, roundToIncrement(e.topWeight * ratio, e.increment || 5));
 					if (top < e.topWeight) held++;
@@ -73,7 +75,7 @@ export function adjustLiftSession<T extends LiftLine>(exercises: T[], phase: Pha
 		});
 		notes.push(
 			'Tired: no weight increase today' +
-				(held ? ` (top sets back to last week's level)` : '') +
+				(held ? ` (main lifts back to last week's level)` : '') +
 				(trimmed ? `, one set fewer on ${trimmed} accessor${trimmed === 1 ? 'y' : 'ies'}` : '') +
 				'.'
 		);

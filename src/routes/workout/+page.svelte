@@ -1,71 +1,110 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { generateRamp, nextRampWeight, intraSessionAdjust, planWarmups, BARBELL_LB } from '$lib/engine';
+	import { intraSessionAdjust, planWarmups, BARBELL_LB } from '$lib/engine';
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
 	import { beats, addToBests, e1rm, fmtLb, type PrKind, fmt1rm } from '$lib/progress';
 	import { loadBar, loadPin, parsePlates, fmtPlate } from '$lib/plates';
 	import { afterSet } from '$lib/supersets';
+	import { keepAwake, letSleep } from '$lib/ui/keepAwake';
 	import type { SubmitFunction } from '@sveltejs/kit';
 
 	let finishSheet = $state<Sheet>();
 
 	let { data, form } = $props();
-	const exercises = data.exercises;
+	// Local copies: a quick swap replaces an exercise in place.
+	let exercises = $state(data.exercises.map((e) => ({ ...e })));
+	let history = $state({ ...data.history });
+	let bests = $state({ ...data.bests });
+	let images = $state({ ...data.images });
+	let swaps = $state({ ...data.swaps });
 	const n = exercises.length;
 
-	const plans = exercises.map((ex) =>
-		ex.type === 'ramp'
-			? generateRamp(ex.topWeight, ex.repMax, ex.sets, ex.perSetIncrement ?? ex.increment, ex.increment)
-			: null
-	);
-	const totalSets = exercises.map((ex, i) => (ex.type === 'ramp' ? plans[i]!.sets.length : ex.sets));
+	// Every lift is flat sets at one weight; the warm-ups do the building up.
+	const totalSets = $derived(exercises.map((ex) => ex.sets));
+
+	// Keep the screen on while the workout is open (needs a first tap).
+	onMount(() => {
+		const wake = () => keepAwake();
+		window.addEventListener('pointerdown', wake, { once: true });
+		return () => {
+			window.removeEventListener('pointerdown', wake);
+			letSleep();
+		};
+	});
 
 	// Plate calculator: what goes on each side of the bar for the weight entered.
 	const plates = parsePlates(data.profile.plates);
 	const barWeight = data.profile.barWeight ?? 45;
 
-	// Supersets / circuits: exercises sharing a group number go in rounds.
-	let groups = $state(exercises.map((e) => e.supersetGroup));
-	const letterOf = $derived.by(() => {
+	// Supersets / circuits (built on the Plan tab): exercises sharing a group
+	// number go in rounds.
+	const groups = exercises.map((e) => e.supersetGroup);
+	const letterOf = (() => {
 		const m = new Map<number, string>();
 		for (const g of groups) if (g !== null && !m.has(g)) m.set(g, String.fromCharCode(65 + m.size));
 		return m;
-	});
+	})();
 	const membersOf = (g: number | null) => (g === null ? [] : groups.map((x, k) => (x === g ? k : -1)).filter((k) => k >= 0));
 	const roundRest = (g: number) => Math.max(...membersOf(g).map((k) => exercises[k].restSeconds ?? 120));
-	let groupSheet = $state<Sheet>();
-	let groupError = $state('');
-	const submitGroup: SubmitFunction = ({ formData, action }) => {
-		groupError = '';
+
+	// Quick swap: another exercise for the same job, before its first set.
+	let swapSheet = $state<Sheet>();
+	let swapError = $state('');
+	let swapPick = $state<number | null>(null);
+	let swapBusy = $state(false);
+	function openSwap() {
+		swapError = '';
+		swapPick = null;
+		swapSheet?.open();
+	}
+	const submitSwap: SubmitFunction = () => {
+		swapBusy = true;
+		swapError = '';
+		const i = view;
 		return async ({ result }) => {
-			if (result.type !== 'success') {
-				groupError = result.type === 'failure' ? String(result.data?.error ?? 'Couldn’t save that.') : 'Couldn’t save that.';
+			swapBusy = false;
+			if (result.type !== 'success' || !result.data?.swapped) {
+				swapError = result.type === 'failure' ? String(result.data?.error ?? 'Couldn’t swap that.') : 'Couldn’t swap that.';
 				return;
 			}
-			if (action.search.includes('ungroup')) {
-				const g = groups[view];
-				groups = groups.map((x) => (x === g ? null : x));
-			} else {
-				const ids = formData.getAll('plannedId').map(Number);
-				const g = Number(result.data?.group);
-				let next = groups.map((x, k) => (ids.includes(exercises[k].plannedId) ? g : x));
-				// A group left with one member is no group.
-				next = next.map((x) => (x !== null && next.filter((y) => y === x).length < 2 ? null : x));
-				groups = next;
-			}
-			groupSheet?.close();
+			const w = result.data.swapped as {
+				exerciseId: number; name: string; topWeight: number; increment: number; equipmentType: string; isCompound: boolean;
+				image: string | null; history: (typeof data.history)[number]; bests: (typeof data.bests)[number]; swaps: (typeof data.swaps)[number];
+			};
+			history[w.exerciseId] = w.history;
+			bests[w.exerciseId] = w.bests;
+			images[w.exerciseId] = w.image;
+			swaps[w.exerciseId] = w.swaps;
+			exercises[i] = { ...exercises[i], exerciseId: w.exerciseId, name: w.name, topWeight: w.topWeight, increment: w.increment, equipmentType: w.equipmentType, isCompound: w.isCompound };
+			log[i] = { done: [], complete: false, straightWeight: w.topWeight, prMsg: '' };
+			warmDone[i] = warmups[i].map(() => false);
+			inputWeight = w.topWeight;
+			swapSheet?.close();
 		};
 	};
 
+	// Reference pictures: start and end position, alternated like a slow GIF.
+	const IMG_BASE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/';
+	let frame = $state(0);
+	const frameTimer = setInterval(() => (frame = 1 - frame), 1100);
+	onDestroy(() => clearInterval(frameTimer));
+	let picSheet = $state<Sheet>();
+
 	// Engine warm-ups (barbell lifts only). Ticked here for guidance; never logged.
-	const warmups = planWarmups(exercises);
-	let warmDone = $state(warmups.map((w) => w.map(() => false)));
+	// Ticking one starts a short rest: a minute between warm-ups, 90 s before
+	// the first work set.
+	const warmups = $derived(planWarmups(exercises));
+	let warmDone = $state(planWarmups(data.exercises).map((w) => w.map(() => false)));
 	function toggleWarm(i: number, k: number) {
 		warmDone[i][k] = !warmDone[i][k];
-		if (warmDone[i][k]) navigator.vibrate?.(15);
+		if (warmDone[i][k]) {
+			navigator.vibrate?.(15);
+			const last = warmDone[i].every(Boolean);
+			startRest(last ? 90 : 60);
+		} else skipRest();
 	}
 
 	let log = $state(
@@ -97,11 +136,7 @@
 		requestAnimationFrame(() => requestAnimationFrame(() => (dragX = 0)));
 	}
 
-	function suggestedWeight(i: number): number {
-		const ex = exercises[i];
-		if (ex.type === 'ramp') return nextRampWeight(plans[i]!, log[i].done) ?? plans[i]!.topWeight;
-		return log[i].straightWeight;
-	}
+	const suggestedWeight = (i: number): number => log[i].straightWeight;
 
 	let inputWeight = $state(n ? suggestedWeight(0) : 0); // real values in the server render too (no "0" flash)
 	let inputReps = $state(n ? exercises[0].repMax : 0);
@@ -146,7 +181,7 @@
 		if (!Number.isFinite(w) || !Number.isFinite(r) || r < 0) return;
 
 		// Live PR check: all-time bests before today, plus the sets already done today.
-		const base = data.bests[ex.exerciseId];
+		const base = bests[ex.exerciseId];
 		const before = base ? log[i].done.reduce(addToBests, base) : null;
 		const pr = beats(before, { weight: w, reps: r });
 		log[i].done = [...log[i].done, { weight: w, reps: r, pr }];
@@ -162,10 +197,9 @@
 				.join(' · ');
 			navigator.vibrate?.([30, 60, 30]);
 		} else navigator.vibrate?.(25); // haptic tick, like a native stepper
-		if (ex.type === 'straight') {
-			const adj = intraSessionAdjust(log[i].straightWeight, log[i].done, { min: ex.repMin, max: ex.repMax }, { increment: ex.increment, stallLimit: 2 });
-			if (adj !== null) log[i].straightWeight = adj;
-		}
+		// A set below the range eases the rest down; otherwise the weight stays put.
+		const adj = intraSessionAdjust(log[i].straightWeight, log[i].done, { min: ex.repMin, max: ex.repMax }, { increment: ex.increment, stallLimit: 2 });
+		if (adj !== null) log[i].straightWeight = adj;
 		if (log[i].done.length >= totalSets[i]) log[i].complete = true;
 		// Where next: in a superset, straight on to the next exercise and rest
 		// after the round; otherwise rest, and move on once this one is done.
@@ -222,6 +256,8 @@
 	);
 	const myGroup = $derived(groups[view]);
 	const myMembers = $derived(membersOf(myGroup));
+	const pic = $derived(images[ex.exerciseId] ?? null);
+	const myWarmups = $derived(warmups[view] ?? []);
 </script>
 
 <svelte:head><title>{data.session.template ?? 'Workout'} · Coach</title></svelte:head>
@@ -253,21 +289,30 @@
 		ontouchmove={onTouchMove}
 		ontouchend={onTouchEnd}
 	>
-		<div class="ex-head">
-			{#if myGroup !== null}
-				<p class="label-l grouptag"><Icon name="link" size={18} />{myMembers.length > 2 ? 'Circuit' : 'Superset'} {letterOf.get(myGroup)} · {myMembers.indexOf(view) + 1} of {myMembers.length}</p>
+		<div class="ex-top">
+			<div class="ex-head">
+				{#if myGroup !== null}
+					<p class="label-l grouptag"><Icon name="link" size={18} />{myMembers.length > 2 ? 'Circuit' : 'Superset'} {letterOf.get(myGroup)} · {myMembers.indexOf(view) + 1} of {myMembers.length}</p>
+				{/if}
+				<h2 class="headline-s">{ex.name}</h2>
+				<p class="body-m variant num">{ex.sets} × {ex.repMin}–{ex.repMax} · rest {fmt(ex.restSeconds)}</p>
+				{#if st.done.length === 0 && (swaps[ex.exerciseId]?.length ?? 0) > 0}
+					<button type="button" class="btn text swapbtn with-icon" onclick={openSwap}><Icon name="sync" size={18} />Swap</button>
+				{/if}
+			</div>
+			{#if pic}
+				<button type="button" class="thumb" aria-label="How to do {ex.name}" onclick={() => picSheet?.open()}>
+					<img src="{IMG_BASE}{pic}/0.jpg" alt="" class:on={frame === 0} loading="lazy" />
+					<img src="{IMG_BASE}{pic}/1.jpg" alt="" class:on={frame === 1} loading="lazy" />
+				</button>
 			{/if}
-			<h2 class="headline-s">{ex.name}</h2>
-			<p class="body-m variant">
-				{#if ex.type === 'ramp'}Ramp to a top set of {ex.repMax}{:else}{ex.sets} × {ex.repMin}–{ex.repMax}{/if} · rest {fmt(ex.restSeconds)}
-			</p>
 		</div>
 
-		{#if warmups[view].length && st.done.length === 0}
+		{#if myWarmups.length && st.done.length === 0}
 			<div class="warmup">
 				<p class="label-l">Warm-up <span class="variant">· tap as you go, not logged</span></p>
 				<div class="wchips">
-					{#each warmups[view] as w, k}
+					{#each myWarmups as w, k}
 						<button
 							type="button"
 							class="chip wchip num"
@@ -331,25 +376,18 @@
 					</div>
 				</div>
 				<button type="button" class="btn filled large block logbtn" onclick={logSet}><Icon name="check" />Log set {st.done.length + 1} of {totalSets[view]}</button>
-				{#if ex.type === 'ramp'}
-					<p class="body-s variant center">Hit {ex.repMax} and the next set climbs. Miss it and the weight holds.</p>
-				{/if}
+				<p class="body-s variant center">Same weight every set. Hit {ex.repMax} on all {totalSets[view]} and it goes up next time.</p>
 			</div>
 		{:else}
 			<p class="donenote title-m"><Icon name="check_circle" />Done. Swipe for the next exercise.</p>
 		{/if}
 
-		{#if n > 1}
-			<button type="button" class="btn text prevbtn with-icon" onclick={() => groupSheet?.open()}>
-				<Icon name="link" size={18} />{myGroup !== null ? `Edit ${myMembers.length > 2 ? 'circuit' : 'superset'}` : 'Superset with…'}
-			</button>
-		{/if}
 		<button type="button" class="btn text prevbtn" onclick={() => (showHistory = !showHistory)} aria-expanded={showHistory}>
 			{showHistory ? 'Hide previous sessions' : 'Previous sessions'}
 		</button>
 		{#if showHistory}
 			<ul class="list histlist">
-				{#each data.history[ex.exerciseId] ?? [] as h}
+				{#each history[ex.exerciseId] ?? [] as h}
 					<li class="histrow"><span class="body-m variant">{dayName(h.date)}</span><span class="body-m num">{histCompact(h.sets)}</span></li>
 				{:else}
 					<li class="body-m variant center">No previous logs for this lift.</li>
@@ -374,32 +412,39 @@
 	{/if}
 </main>
 
-<Sheet bind:this={groupSheet} title={myGroup !== null ? 'Edit superset' : 'Superset'}>
-	<form method="POST" action="?/group" use:enhance={submitGroup} class="groupform">
-		<input type="hidden" name="sessionId" value={data.session.id} />
+<Sheet bind:this={swapSheet} title="Swap {ex.name}">
+	<form method="POST" action="?/swap" use:enhance={submitSwap} class="groupform">
 		<input type="hidden" name="plannedId" value={ex.plannedId} />
-		<input type="hidden" name="group" value={myGroup ?? ''} />
-		<p class="body-m variant">Do {ex.name} together with the ones you pick: one set of each in turn, then rest. Two make a superset, three or more a circuit. Next week’s plan keeps them together.</p>
-		<div class="pickchips">
-			{#each exercises as e, k}
-				{#if k !== view}
-					<label>
-						<input class="chip-input" type="checkbox" name="plannedId" value={e.plannedId} checked={myGroup !== null && groups[k] === myGroup} disabled={log[k].complete} />
-						<span class="chip"><span class="chip-check"><Icon name="check" size={18} /></span>{e.name}</span>
-					</label>
-				{/if}
+		<p class="body-m variant">Same sets and reps; the coach sets the weight. Your own lifts first.</p>
+		<div class="swaplist" role="radiogroup" aria-label="Swap for">
+			{#each swaps[ex.exerciseId] ?? [] as o}
+				<label class="swapopt">
+					<input type="radio" name="exerciseId" value={o.id} bind:group={swapPick} />
+					<span class="body-l">{o.name}</span>
+					<span class="body-s variant">{o.equipment}{o.mine ? ' · in your history' : ''}</span>
+				</label>
 			{/each}
 		</div>
-		{#if groupError}<p class="body-m errtext" role="alert">{groupError}</p>{/if}
+		<label class="blockopt body-m">
+			<input type="checkbox" name="block" />
+			<span>I can’t do {ex.name} at home. Never plan it again.</span>
+		</label>
+		{#if swapError}<p class="body-m errtext" role="alert">{swapError}</p>{/if}
 		<div class="finishacts">
-			{#if myGroup !== null}
-				<button class="btn text danger" type="submit" formaction="?/ungroup">Remove {myMembers.length > 2 ? 'circuit' : 'superset'}</button>
-			{:else}
-				<button class="btn text" type="button" onclick={() => groupSheet?.close()}>Cancel</button>
-			{/if}
-			<button class="btn filled" type="submit">Save</button>
+			<button class="btn text" type="button" onclick={() => swapSheet?.close()}>Cancel</button>
+			<button class="btn filled" type="submit" disabled={swapPick === null || swapBusy}>Swap</button>
 		</div>
 	</form>
+</Sheet>
+
+<Sheet bind:this={picSheet} title={ex.name}>
+	{#if pic}
+		<div class="picbig">
+			<img src="{IMG_BASE}{pic}/0.jpg" alt="{ex.name}, start position" class:on={frame === 0} />
+			<img src="{IMG_BASE}{pic}/1.jpg" alt="{ex.name}, end position" class:on={frame === 1} />
+		</div>
+		<p class="body-s variant">Start and end position. Photos: free-exercise-db (public domain).</p>
+	{/if}
 </Sheet>
 
 <Sheet bind:this={finishSheet} title="Finish early?">
@@ -528,16 +573,101 @@
 		text-align: center;
 		color: var(--c-ink-2);
 	}
+	.ex-top {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+	}
+	.ex-top .ex-head {
+		flex: 1;
+		min-width: 0;
+	}
+	.swapbtn {
+		align-self: flex-start;
+		margin-left: -12px;
+		min-height: 40px;
+	}
+	.thumb {
+		position: relative;
+		flex: 0 0 auto;
+		width: 96px;
+		height: 96px;
+		padding: 0;
+		border: none;
+		border-radius: var(--shape-md, 12px);
+		overflow: hidden;
+		background: #fff;
+		cursor: pointer;
+	}
+	.thumb img,
+	.picbig img {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+		opacity: 0;
+		transition: opacity 0.25s;
+	}
+	.thumb img {
+		object-fit: cover;
+	}
+	.thumb img.on,
+	.picbig img.on {
+		opacity: 1;
+	}
+	.picbig {
+		position: relative;
+		width: 100%;
+		aspect-ratio: 4 / 3;
+		border-radius: var(--shape-lg);
+		overflow: hidden;
+		background: #fff;
+		margin: 8px 0 12px;
+	}
+	.swaplist {
+		display: flex;
+		flex-direction: column;
+		gap: 6px;
+		max-height: 46vh;
+		overflow-y: auto;
+	}
+	.swapopt {
+		display: grid;
+		grid-template-columns: auto 1fr;
+		column-gap: 12px;
+		align-items: center;
+		padding: 10px 14px;
+		border-radius: var(--shape-lg);
+		background: var(--c-control);
+		cursor: pointer;
+	}
+	.swapopt input {
+		grid-row: span 2;
+		width: 20px;
+		height: 20px;
+		accent-color: var(--c-ink);
+	}
+	.swapopt:has(input:checked) {
+		outline: 2px solid var(--c-ink);
+	}
+	.blockopt {
+		display: flex;
+		gap: 12px;
+		align-items: flex-start;
+		color: var(--c-ink-2);
+	}
+	.blockopt input {
+		width: 20px;
+		height: 20px;
+		margin-top: 2px;
+		accent-color: var(--c-ink);
+	}
 	.groupform {
 		display: flex;
 		flex-direction: column;
 		gap: 16px;
 		padding-top: 8px;
-	}
-	.pickchips {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
 	}
 	.errtext {
 		color: var(--c-alert);

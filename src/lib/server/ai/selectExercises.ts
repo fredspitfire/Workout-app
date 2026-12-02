@@ -11,6 +11,7 @@ export interface Candidate {
 	id: number;
 	name: string;
 	history: boolean; // user has logged this lift before
+	logged?: number; // how many sets of it, ever
 	compound: boolean;
 }
 export interface DayPlan {
@@ -20,7 +21,8 @@ export interface DayPlan {
 
 const SYSTEM = `You select strength-training exercises. For each slot you are given candidate exercises; choose exactly ONE candidate id per slot.
 Rules:
-- Strongly prefer candidates with "history": true (the user already trains these).
+- Strongly prefer candidates with "history": true (the user already trains these), and among those the higher "logged" counts (their usual lifts).
+- The candidates are what the user can do at home; never assume other equipment.
 - Match the slot's role (compound vs accessory) when possible.
 - No exercise twice in the same day; vary sensibly across days.
 - Only choose from the provided candidate ids.

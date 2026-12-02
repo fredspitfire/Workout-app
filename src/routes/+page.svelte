@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { generateRamp } from '$lib/engine';
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
@@ -27,9 +26,6 @@
 	const todayGame = $derived(days.find((d) => d.isToday)?.game ?? null);
 	const kind = $derived(data.session ? (data.session.kind === 'lift' ? 'lift' : 'ride') : todayGame ? 'game' : 'rest');
 
-	function ramp(ex: (typeof data.exercises)[number]) {
-		return generateRamp(ex.topWeight, ex.repMax, ex.sets, ex.perSetIncrement ?? ex.increment, ex.increment);
-	}
 	const fmtS = (s: number) =>
 		s % 60 === 0 ? `${s / 60} min` : s > 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `${s} s`;
 
@@ -141,12 +137,11 @@
 				{#each data.liftNotes as n}<p class="note body-m"><Icon name="info" size={20} />{n}</p>{/each}
 				<ul class="list exlist">
 					{#each data.exercises as ex}
-						{@const r = ex.type === 'ramp' ? ramp(ex) : null}
 						<li class="list-item">
 							<span class="li-text">
 								<span class="li-head">{ex.name}</span>
 								<span class="li-sup num">
-									{#if r}{r.sets[0].weight} → {r.topWeight} × {ex.repMax} · {r.sets.length} sets{:else}{ex.sets} × {ex.repMin}–{ex.repMax}{/if}
+									{ex.sets} × {ex.repMin}–{ex.repMax}
 								</span>
 							</span>
 							<span class="li-trail num weight">{ex.topWeight}<small> lb</small></span>

@@ -13,13 +13,14 @@
  * preferring your real lifts); the deterministic engine owns every number.
  */
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
-import { and, eq, gte, lte, desc, inArray } from 'drizzle-orm';
+import { and, eq, gte, lte, desc, inArray, sql } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
 import {
 	GOALS,
 	PHASE_INTENSITY,
 	buildBlock,
 	roundToIncrement,
+	gatedWeight,
 	restSeconds,
 	planWeek,
 	weekDates,
@@ -81,6 +82,37 @@ export interface ExCtx {
 	group: string | null;
 	top?: number;
 	hasHistory: boolean;
+	/** How many sets of it you've logged, ever: your usual lifts rank first. */
+	logged: number;
+	/** Picked with Swap at some point: planned first in its slot. */
+	preferred: boolean;
+	/** Last workout of this lift (flat sets) and the block it was in. */
+	last?: { weight: number; verdict: 'progress' | 'hold' | 'stall' | 'regress'; blockId: number | null };
+}
+
+/**
+ * The weight to prescribe: the phase's share of the working max, gated by what
+ * the last workout of this lift (in this block) earned. Deload weeks just follow
+ * the schedule.
+ */
+export function workingWeight(e: ExCtx, role: 'compound' | 'accessory', phase: Phase, blockId: number): number {
+	const inc = e.increment || 5;
+	const base = e.top ?? (role === 'compound' ? DEFAULT_TOP : DEFAULT_ACC)[e.equipmentType] ?? (role === 'compound' ? 45 : 25);
+	const scheduled = roundToIncrement(base * PHASE_INTENSITY[phase], inc);
+	const last = phase !== 'deload' && e.last && e.last.blockId === blockId ? e.last : null;
+	return gatedWeight(scheduled, last, inc);
+}
+
+/** meta key: exercises the owner picked with Swap (JSON id list). */
+export const PREFERRED_KEY = 'preferred_exercises';
+
+function blockedFrom(raw: string | null | undefined): Set<number> {
+	try {
+		const v = JSON.parse(raw ?? '[]');
+		return new Set(Array.isArray(v) ? v.map(Number) : []);
+	} catch {
+		return new Set();
+	}
 }
 
 /** Load the equipment-matched library with history flags + seeded working weights. */
@@ -88,8 +120,20 @@ export async function loadContext(db: DB): Promise<ExCtx[]> {
 	const exs = await db.select().from(schema.exercises);
 	const states = await db.select().from(schema.exerciseState);
 	const topById = new Map(states.map((s) => [s.exerciseId, s.currentTop]));
-	const hist = await db.selectDistinct({ id: schema.loggedSets.exerciseId }).from(schema.loggedSets);
-	const histIds = new Set(hist.map((h) => h.id));
+	const lastById = new Map(
+		states
+			.filter((s) => s.lastWeight != null && s.lastVerdict)
+			.map((s) => [s.exerciseId, { weight: s.lastWeight!, verdict: s.lastVerdict!, blockId: s.blockId }])
+	);
+	const [profile] = await db.select({ blocked: schema.profile.blockedExercises }).from(schema.profile).where(eq(schema.profile.id, 1));
+	const blocked = blockedFrom(profile?.blocked);
+	const [pref] = await db.select().from(schema.meta).where(eq(schema.meta.key, PREFERRED_KEY));
+	const preferred = blockedFrom(pref?.value); // same JSON id-list format
+	const hist = await db
+		.select({ id: schema.loggedSets.exerciseId, n: sql<number>`count(*)` })
+		.from(schema.loggedSets)
+		.groupBy(schema.loggedSets.exerciseId);
+	const loggedById = new Map(hist.map((h) => [h.id, Number(h.n)]));
 
 	const available = new Set<string>(
 		(await db.select().from(schema.equipment)).filter((e) => e.available).map((e) => e.type)
@@ -98,7 +142,7 @@ export async function loadContext(db: DB): Promise<ExCtx[]> {
 	available.add('unknown'); // never exclude the user's own lifts
 
 	return exs
-		.filter((e) => available.has(e.equipmentType))
+		.filter((e) => available.has(e.equipmentType) && !blocked.has(e.id))
 		.map((e) => ({
 			id: e.id,
 			name: e.name,
@@ -109,7 +153,10 @@ export async function loadContext(db: DB): Promise<ExCtx[]> {
 			source: e.source,
 			group: e.substitutionGroup,
 			top: topById.get(e.id),
-			hasHistory: histIds.has(e.id)
+			last: lastById.get(e.id),
+			hasHistory: loggedById.has(e.id),
+			logged: loggedById.get(e.id) ?? 0,
+			preferred: preferred.has(e.id)
 		}));
 }
 
@@ -127,8 +174,10 @@ function candidatesFor(slot: Slot, ctx: ExCtx[]): ExCtx[] {
 	}
 	out.sort(
 		(a, b) =>
+			Number(b.preferred) - Number(a.preferred) ||
 			Number(b.hasHistory) - Number(a.hasHistory) ||
 			Number(b.compound === roleCompound) - Number(a.compound === roleCompound) ||
+			b.logged - a.logged ||
 			a.name.localeCompare(b.name)
 	);
 	return out.slice(0, 8);
@@ -249,7 +298,7 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 		slots: dayCandidates[d].map(({ slot, options }) => ({
 			role: slot.role,
 			target: slot.group,
-			options: options.map((o) => ({ id: o.id, name: o.name, history: o.hasHistory, compound: o.compound }))
+			options: options.map((o) => ({ id: o.id, name: o.name, history: o.hasHistory, logged: o.logged, compound: o.compound }))
 		}))
 	}));
 
@@ -278,7 +327,7 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 			if (options.length === 0) continue;
 			const pickedId = picks?.[d]?.[i];
 			const chosen = options.find((o) => o.id === pickedId) ?? options[0];
-			rows.push(buildPrescription(chosen, slot.role, range, setCount, session.id, i, phase));
+			rows.push(buildPrescription(chosen, slot.role, range, setCount, session.id, i, phase, blockId));
 		}
 		if (rows.length > 0) {
 			const groups = assignGroups(rows.map((r) => r.exerciseId), supersets);
@@ -519,6 +568,12 @@ export async function reflowWeek(db: DB, today = new Date()): Promise<Move[]> {
 	return moves;
 }
 
+/**
+ * One planned exercise. Every lift is flat sets at one weight (owner-requested
+ * 2026-12-01): the warm-ups do the building up, and the weight goes up next time
+ * only when every set reached the top of the range (see workingWeight).
+ * Main lifts get up to 3 working sets (2 on a deload), accessories 3.
+ */
 function buildPrescription(
 	chosen: ExCtx,
 	role: 'compound' | 'accessory',
@@ -526,32 +581,31 @@ function buildPrescription(
 	setCount: number,
 	sessionId: number,
 	orderIndex: number,
-	phase: Phase
+	phase: Phase,
+	blockId: number
 ) {
-	const inc = chosen.increment || 5;
+	const topWeight = workingWeight(chosen, role, phase, blockId);
 	if (role === 'compound') {
-		const base = chosen.top ?? DEFAULT_TOP[chosen.equipmentType] ?? 45;
 		return {
 			sessionId,
 			exerciseId: chosen.id,
 			orderIndex,
-			prescriptionType: 'ramp' as const,
-			topWeight: roundToIncrement(base * PHASE_INTENSITY[phase], inc),
+			prescriptionType: 'straight' as const,
+			topWeight,
 			repMin: range.min,
 			repMax: range.max,
-			sets: setCount,
-			perSetIncrement: Math.max(inc * 2, 5),
+			sets: Math.min(setCount, phase === 'deload' ? 2 : 3),
+			perSetIncrement: null,
 			restSeconds: restSeconds({ compound: true, repMax: range.max, phase })
 		};
 	}
-	const base = chosen.top ?? DEFAULT_ACC[chosen.equipmentType] ?? 25;
 	const repMax = Math.max(12, range.max + 4);
 	return {
 		sessionId,
 		exerciseId: chosen.id,
 		orderIndex,
 		prescriptionType: 'straight' as const,
-		topWeight: roundToIncrement(base * PHASE_INTENSITY[phase], inc),
+		topWeight,
 		repMin: Math.max(8, range.min + 3),
 		repMax,
 		sets: 3,

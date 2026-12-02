@@ -5,7 +5,7 @@
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 
-	let { data } = $props();
+	let { data, form } = $props();
 	const wahooParam = $derived(page.url.searchParams.get('wahoo'));
 	const toHm = (m: number | null | undefined, fb: string) =>
 		m === null || m === undefined ? fb : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
@@ -240,6 +240,34 @@
 		{/if}
 	</form>
 
+	<h2 class="section-title">Can’t do at home</h2>
+	<div class="pad stack">
+		<p class="body-m variant">These never get planned. Anything here in this week’s plan is swapped for something you can do.</p>
+		{#if data.blocked.length}
+			<ul class="blocklist">
+				{#each data.blocked as b}
+					<li>
+						<span class="body-l">{b.name}</span>
+						<form method="POST" action="?/blockRemove" use:enhance>
+							<input type="hidden" name="id" value={b.id} />
+							<button class="icon-btn" type="submit" aria-label="Allow {b.name} again"><Icon name="close" /></button>
+						</form>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		<form method="POST" action="?/blockAdd" class="blockadd" use:enhance>
+			<label class="field"><input type="text" name="name" list="exercise-library" autocomplete="off" required /><span class="label">Exercise</span></label>
+			<button class="btn tonal" type="submit">Add</button>
+		</form>
+		<datalist id="exercise-library">
+			{#each data.library as name}<option value={name}></option>{/each}
+		</datalist>
+		{#if form?.blockError}<p class="body-m err" role="alert">{form.blockError}</p>{/if}
+		{#if form?.blockNote}<p class="body-m variant" role="status">{form.blockNote}</p>{/if}
+		<p class="body-s variant">Mid-workout, the Swap button can add one too.</p>
+	</div>
+
 	<h2 class="section-title">Wahoo rides</h2>
 	<div class="pad stack">
 		{#if !data.wahoo.configured}
@@ -300,6 +328,31 @@
 	.pad {
 		padding-left: var(--gutter);
 		padding-right: var(--gutter);
+	}
+	.blocklist {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+	}
+	.blocklist li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		padding: 4px 4px 4px 16px;
+		border-radius: var(--shape-lg);
+		background: var(--c-card);
+	}
+	.blockadd {
+		display: flex;
+		gap: 8px;
+		align-items: center;
+	}
+	.blockadd .field {
+		flex: 1;
 	}
 	.section-title {
 		padding-top: 28px;
