@@ -9,3 +9,4 @@ export * from "./week.ts";
 export * from "./cardio.ts";
 export * from "./adjust.ts";
 export * from "./warmup.ts";
+export * from "./strength.ts";

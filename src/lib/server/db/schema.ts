@@ -258,6 +258,9 @@ export const exerciseState = sqliteTable('exercise_state', {
 	/** Weight of the last workout of this lift, and what it earned (flat sets). */
 	lastWeight: real('last_weight'),
 	lastVerdict: text('last_verdict').$type<'progress' | 'hold' | 'stall' | 'regress'>(),
+	/** Estimated one-rep max (engine/strength.ts) and the date it's from. */
+	estimate: real('estimate'),
+	estimateAt: text('estimate_at'),
 	updatedAt: integer('updated_at').notNull().$defaultFn(now)
 });
 

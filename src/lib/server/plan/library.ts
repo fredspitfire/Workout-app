@@ -158,10 +158,10 @@ export async function swapPlanned(db: DB, plannedId: number, newId: number, ctx?
 	if (!row) return null;
 	const { session } = await rowContext(db, row);
 	if (!session || session.status === 'completed') return null;
-	const all = ctx ?? (await loadContext(db));
+	const all = ctx ?? (await loadContext(db, session.date));
 	const next = all.find((e) => e.id === newId);
 	if (!next) return null; // unknown, not your equipment, or on the can't-do list
-	const topWeight = workingWeight(next, next.compound ? 'compound' : 'accessory', session.phase as Phase, session.blockId);
+	const topWeight = workingWeight(next, next.compound ? 'compound' : 'accessory', session.phase as Phase, session.blockId, row.repMax);
 	await db.update(schema.plannedExercises).set({ exerciseId: next.id, topWeight }).where(eq(schema.plannedExercises.id, plannedId));
 	return { topWeight };
 }

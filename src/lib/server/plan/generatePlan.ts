@@ -38,6 +38,8 @@ import { weekTemplates, type Slot, type DayTemplate } from './splitTemplates.ts'
 import { selectExercises, type DayPlan } from '../ai/selectExercises.ts';
 import { rememberedGroups } from './supersets.ts';
 import { assignGroups } from '../../supersets.ts';
+import { loadEstimates } from './estimates.ts';
+import { estimateOn, loadPct, daysBetween } from '../../engine/index.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 type Profile = typeof schema.profile.$inferSelect;
@@ -47,6 +49,9 @@ const iso = localIso;
 
 export const DEFAULT_TOP: Record<string, number> = { barbell: 95, dumbbell: 40, cable: 80, machine: 100, bodyweight: 0, unknown: 45 };
 export const DEFAULT_ACC: Record<string, number> = { barbell: 45, dumbbell: 25, cable: 40, machine: 70, bodyweight: 0, unknown: 25 };
+
+/** Days without lifting after which the next week starts a fresh block. */
+const REENTRY_DAYS = 28;
 
 const PHASE_ORDER: Phase[] = ['onramp', 'accumulation', 'intensification', 'deload'];
 
@@ -86,19 +91,26 @@ export interface ExCtx {
 	logged: number;
 	/** Picked with Swap at some point: planned first in its slot. */
 	preferred: boolean;
+	/** Estimated one-rep max on the planning day (time off already taken off). */
+	estimate?: number;
 	/** Last workout of this lift (flat sets) and the block it was in. */
 	last?: { weight: number; verdict: 'progress' | 'hold' | 'stall' | 'regress'; blockId: number | null };
 }
 
 /**
- * The weight to prescribe: the phase's share of the working max, gated by what
- * the last workout of this lift (in this block) earned. Deload weeks just follow
- * the schedule.
+ * The weight to prescribe. From the lift's strength estimate: the share you can
+ * lift for the top of the rep range with the phase's reps in reserve
+ * (engine/strength.ts), so it moves with the phase and the reps. Without an
+ * estimate (a lift never done), a starting weight for the equipment.
+ * Then gated by what the last workout of this lift (in this block) earned.
+ * Deload weeks just follow the schedule.
  */
-export function workingWeight(e: ExCtx, role: 'compound' | 'accessory', phase: Phase, blockId: number): number {
+export function workingWeight(e: ExCtx, role: 'compound' | 'accessory', phase: Phase, blockId: number, repMax: number): number {
 	const inc = e.increment || 5;
-	const base = e.top ?? (role === 'compound' ? DEFAULT_TOP : DEFAULT_ACC)[e.equipmentType] ?? (role === 'compound' ? 45 : 25);
-	const scheduled = roundToIncrement(base * PHASE_INTENSITY[phase], inc);
+	const fallback = e.top ?? (role === 'compound' ? DEFAULT_TOP : DEFAULT_ACC)[e.equipmentType] ?? (role === 'compound' ? 45 : 25);
+	const scheduled = e.estimate
+		? roundToIncrement(e.estimate * loadPct(phase, repMax), inc)
+		: roundToIncrement(fallback * PHASE_INTENSITY[phase], inc);
 	const last = phase !== 'deload' && e.last && e.last.blockId === blockId ? e.last : null;
 	return gatedWeight(scheduled, last, inc);
 }
@@ -116,7 +128,8 @@ function blockedFrom(raw: string | null | undefined): Set<number> {
 }
 
 /** Load the equipment-matched library with history flags + seeded working weights. */
-export async function loadContext(db: DB): Promise<ExCtx[]> {
+export async function loadContext(db: DB, asOf: string = localIso()): Promise<ExCtx[]> {
+	const estimates = await loadEstimates(db);
 	const exs = await db.select().from(schema.exercises);
 	const states = await db.select().from(schema.exerciseState);
 	const topById = new Map(states.map((s) => [s.exerciseId, s.currentTop]));
@@ -153,6 +166,7 @@ export async function loadContext(db: DB): Promise<ExCtx[]> {
 			source: e.source,
 			group: e.substitutionGroup,
 			top: topById.get(e.id),
+			estimate: estimates.has(e.id) ? estimateOn(estimates.get(e.id)!, asOf) : undefined,
 			last: lastById.get(e.id),
 			hasHistory: loggedById.has(e.id),
 			logged: loggedById.get(e.id) ?? 0,
@@ -271,7 +285,7 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 	await db.delete(schema.plannedSessions).where(eq(schema.plannedSessions.blockId, blockId));
 	await db.update(schema.blocks).set({ weekStartDate: start }).where(eq(schema.blocks.id, blockId));
 
-	const ctx = await loadContext(db);
+	const ctx = await loadContext(db, start);
 	const week = await weekContext(db, start);
 	const templates = weekTemplates(profile.splitType, sessionsPerWeek);
 
@@ -411,6 +425,15 @@ export async function advanceWeek(db: DB, today = new Date()): Promise<AdvanceRe
 	// If something was already done today, the new week starts tomorrow (no double day).
 	const todayIso = iso(today);
 	const start = sessions.some((s) => s.status === 'completed' && s.date === todayIso) ? addDays(todayIso, 1) : todayIso;
+
+	// Back after a long break (no lifting for over 4 weeks): start a fresh block
+	// at On-Ramp, with weights from the time-off-adjusted estimates.
+	const [lastLift] = await db.select({ date: schema.loggedSets.date }).from(schema.loggedSets).orderBy(desc(schema.loggedSets.date)).limit(1);
+	if (lastLift && daysBetween(lastLift.date, start) > REENTRY_DAYS) {
+		console.log(`[plan] no lifting since ${lastLift.date}: fresh block from On-Ramp`);
+		await generatePlan(db, new Date(start + 'T12:00:00'));
+		return { kind: 'newblock', phase: 'onramp' };
+	}
 
 	const phases = await db.select().from(schema.blockPhases).where(eq(schema.blockPhases.blockId, block.id));
 	const cur = phases.find((p) => p.phase === block.currentPhase);
@@ -591,7 +614,8 @@ function buildPrescription(
 	phase: Phase,
 	blockId: number
 ) {
-	const topWeight = workingWeight(chosen, role, phase, blockId);
+	const accRepMax = Math.max(12, range.max + 4);
+	const topWeight = workingWeight(chosen, role, phase, blockId, role === 'compound' ? range.max : accRepMax);
 	if (role === 'compound') {
 		return {
 			sessionId,
@@ -606,7 +630,7 @@ function buildPrescription(
 			restSeconds: restSeconds({ compound: true, repMax: range.max, phase })
 		};
 	}
-	const repMax = Math.max(12, range.max + 4);
+	const repMax = accRepMax;
 	return {
 		sessionId,
 		exerciseId: chosen.id,

@@ -2,7 +2,8 @@ import { redirect, fail } from '@sveltejs/kit';
 import { and, asc, desc, eq, ne } from 'drizzle-orm';
 import { db, schema } from '$lib/server/db';
 import { advanceWeek } from '$lib/server/plan/generatePlan';
-import { topAchieved, adjustLiftSession, liftVerdict, carryResult, type WorkingSet, type Phase } from '$lib/engine';
+import { topAchieved, adjustLiftSession, liftVerdict, carryResult, estimateOn, updateEstimate, epley, rirFor, type WorkingSet, type Phase } from '$lib/engine';
+import { estimateBefore } from '$lib/server/plan/estimates';
 import { loadSetRows, liftForId } from '$lib/server/progress/data';
 import { loadContext } from '$lib/server/plan/generatePlan';
 import { alternativesFor, swapPlanned, blockedIds, setBlocked, replaceBlocked, addPreferred } from '$lib/server/plan/library';
@@ -270,10 +271,18 @@ export const actions: Actions = {
 					const r = carryResult(target.topWeight, verdict, existing?.consecutiveMisses ?? 0);
 					earned = { blockId: session!.blockId, lastWeight: r.last.weight, lastVerdict: r.last.verdict, consecutiveMisses: r.stalls };
 				}
+				// The strength estimate: from before today (time off taken off), then
+				// what today showed (engine/strength.ts).
+				const prior = await estimateBefore(db, ex.exerciseId, payload.date);
+				const base = prior ? estimateOn(prior, payload.date) : 0;
+				const est = target
+					? updateEstimate(base, ex.sets, { weight: target.topWeight, repMin: target.repMin, repMax: target.repMax, rir: rirFor(session!.phase as Phase) })
+					: Math.max(base, ...ex.sets.map((s) => epley(s.weight, s.reps)));
+				if (est > 0) earned = { ...earned, estimate: est, estimateAt: payload.date };
 				// The working max only ever RISES: a light On-Ramp day mustn't drag it down.
 				const achieved = topAchieved(ex.sets as WorkingSet[], ex.repTarget);
 				if (!existing) {
-					if (achieved > 0 || earned.lastWeight)
+					if (achieved > 0 || Object.keys(earned).length)
 						await db.insert(schema.exerciseState).values({
 							exerciseId: ex.exerciseId,
 							currentTop: achieved > 0 ? achieved : (target?.topWeight ?? 0),

@@ -3,6 +3,23 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.15.0 — 2026-12-01
+
+- **Weights follow the phase and your real strength.** Each lift now has a
+  strength estimate (estimated 1-rep max) instead of an all-time best. A
+  phase's weight is the share of it you can lift for its reps while keeping
+  some in reserve: On-Ramp 3 reps in reserve, Accumulation 2,
+  Intensification 1, Deload a light 65%. Fewer reps and less in reserve means
+  heavier. The estimate rises when you lift more than it predicts and drops
+  when a set falls below the range; stopping at the top of the range never
+  lowers it.
+- **Time off lowers the weights.** The estimate shrinks with the time since
+  you last did a lift: nothing under 3 weeks, then 97% up to 6 weeks, 94% to
+  12, 90% to 6 months, 85% to a year, 80% beyond. The first workout back
+  replaces it with what you actually lift.
+- **Fresh block after a break.** More than 4 weeks without lifting starts a
+  new block at On-Ramp.
+
 ## 1.14.1 — 2026-12-01
 
 - **Exercise picks go by fit, not habit.** The planner's options for each slot
