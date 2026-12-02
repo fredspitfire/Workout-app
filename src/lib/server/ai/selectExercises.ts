@@ -12,6 +12,7 @@ export interface Candidate {
 	name: string;
 	history: boolean; // user has logged this lift before
 	logged?: number; // how many sets of it, ever
+	preferred?: boolean; // picked by the user with Swap
 	compound: boolean;
 }
 export interface DayPlan {
@@ -21,9 +22,11 @@ export interface DayPlan {
 
 const SYSTEM = `You select strength-training exercises. For each slot you are given candidate exercises; choose exactly ONE candidate id per slot.
 Rules:
-- Strongly prefer candidates with "history": true (the user already trains these), and among those the higher "logged" counts (their usual lifts).
+- Pick the candidate that best fits the slot, the goal and the phase (movement pattern, role, loading suited to the rep range, balance across the week). That comes first.
+- "history"/"logged" (the user's usual lifts) only break ties between options that fit equally well. Don't pick a usual lift over a clearly better-fitting one.
+- "preferred": true means the user chose it themselves for this kind of slot; keep it unless it clearly doesn't fit.
 - The candidates are what the user can do at home; never assume other equipment.
-- Match the slot's role (compound vs accessory) when possible.
+- Match the slot's role (compound vs accessory).
 - No exercise twice in the same day; vary sensibly across days.
 - Only choose from the provided candidate ids.
 Respond with ONLY a JSON object: {"days": [[id, id, ...], ...]} where each inner array gives the chosen exercise id per slot, in slot order, for that day (same order as the input days/slots).`;

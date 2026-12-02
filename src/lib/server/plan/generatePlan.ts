@@ -172,15 +172,22 @@ function candidatesFor(slot: Slot, ctx: ExCtx[]): ExCtx[] {
 		seen.add(e.id);
 		out.push(e);
 	}
-	out.sort(
-		(a, b) =>
-			Number(b.preferred) - Number(a.preferred) ||
-			Number(b.hasHistory) - Number(a.hasHistory) ||
-			Number(b.compound === roleCompound) - Number(a.compound === roleCompound) ||
-			b.logged - a.logged ||
-			a.name.localeCompare(b.name)
-	);
-	return out.slice(0, 8);
+	// A mixed pool, so the pick is about fit, not habit (owner, 2026-12-01: "don't
+	// just push my usual lifts if another one I can do fits the plan better").
+	// Up to 4 of your own lifts (Swap picks first, then most done) plus the best
+	// other options: curated for this slot first, then the right role.
+	const fit = (e: ExCtx) => (e.group === slot.group ? 2 : 0) + (e.compound === roleCompound ? 1 : 0);
+	const own = out
+		.filter((e) => e.preferred || e.hasHistory)
+		.sort((a, b) => Number(b.preferred) - Number(a.preferred) || fit(b) - fit(a) || b.logged - a.logged)
+		.slice(0, 4);
+	const others = out
+		.filter((e) => !own.includes(e))
+		.sort((a, b) => fit(b) - fit(a) || Number(b.hasHistory) - Number(a.hasHistory) || a.name.localeCompare(b.name));
+	// Without the AI, the first one is used: your Swap pick, else the best fit.
+	return [...own, ...others]
+		.sort((a, b) => Number(b.preferred) - Number(a.preferred) || fit(b) - fit(a) || b.logged - a.logged)
+		.slice(0, 10);
 }
 
 // ---------------------------------------------------------------- week context
@@ -298,7 +305,7 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 		slots: dayCandidates[d].map(({ slot, options }) => ({
 			role: slot.role,
 			target: slot.group,
-			options: options.map((o) => ({ id: o.id, name: o.name, history: o.hasHistory, logged: o.logged, compound: o.compound }))
+			options: options.map((o) => ({ id: o.id, name: o.name, history: o.hasHistory, logged: o.logged, preferred: o.preferred, compound: o.compound }))
 		}))
 	}));
 

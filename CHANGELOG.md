@@ -3,6 +3,13 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.14.1 — 2026-12-01
+
+- **Exercise picks go by fit, not habit.** The planner's options for each slot
+  now mix up to four of your own lifts with the best other options you can do,
+  and the AI picks what fits the slot, goal and phase best. How often you've
+  done a lift only breaks ties. Exercises you chose with Swap still come first.
+
 ## 1.14.0 — 2026-12-01
 
 Fixes from the first real workout.
