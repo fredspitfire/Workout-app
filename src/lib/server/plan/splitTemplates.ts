@@ -24,10 +24,17 @@ export interface DayTemplate {
 const c = (group: string): Slot => ({ role: 'compound', group });
 const a = (group: string): Slot => ({ role: 'accessory', group });
 
-const FULL: DayTemplate = {
-	name: 'Full body',
+// Full body, two alternating days so each muscle is hit twice a week with
+// different main lifts (squat + bench + pull-up / hinge + overhead + row).
+const FULL_A: DayTemplate = {
+	name: 'Full body A',
+	legLoad: 2,
+	slots: [c('squat'), c('horiz_press'), c('vert_pull'), a('leg_curl'), a('lateral_raise'), a('core'), a('biceps_curl')]
+};
+const FULL_B: DayTemplate = {
+	name: 'Full body B',
 	legLoad: 1,
-	slots: [c('squat'), c('horiz_press'), c('vert_pull'), c('hinge'), a('lateral_raise'), a('biceps_curl'), a('triceps_ext'), a('calf')]
+	slots: [c('hinge'), c('vert_press'), c('horiz_pull'), a('leg_ext'), a('calf'), a('triceps_ext'), a('rear_delt')]
 };
 const UPPER: DayTemplate = {
 	name: 'Upper',
@@ -55,7 +62,11 @@ const LEGS: DayTemplate = {
 	slots: [c('squat'), c('hinge'), a('leg_ext'), a('leg_curl'), a('calf')]
 };
 
-/** Resolve 'auto' to a concrete split based on how many days you train. */
+/**
+ * Resolve 'auto' to the split that suits this many lift days: full body (A/B)
+ * up to 3 days, upper/lower at 4, push/pull/legs beyond. Twice-a-week frequency
+ * per muscle is the target either way.
+ */
 export function resolveSplit(split: SplitType, sessionsPerWeek: number): Exclude<SplitType, 'auto'> {
 	if (split !== 'auto') return split;
 	if (sessionsPerWeek <= 3) return 'fullbody';
@@ -67,6 +78,12 @@ export function resolveSplit(split: SplitType, sessionsPerWeek: number): Exclude
 export function weekTemplates(split: SplitType, sessionsPerWeek: number): DayTemplate[] {
 	const resolved = resolveSplit(split, sessionsPerWeek);
 	const cycle: DayTemplate[] =
-		resolved === 'fullbody' ? [FULL] : resolved === 'upper_lower' ? [UPPER, LOWER] : [PUSH, PULL, LEGS];
+		resolved === 'fullbody'
+			? [FULL_A, FULL_B]
+			: resolved === 'upper_lower'
+				? [UPPER, LOWER]
+				: sessionsPerWeek === 5
+					? [PUSH, PULL, LEGS, UPPER, LOWER]
+					: [PUSH, PULL, LEGS];
 	return Array.from({ length: sessionsPerWeek }, (_, i) => cycle[i % cycle.length]);
 }

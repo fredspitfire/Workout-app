@@ -23,8 +23,8 @@
 		{ id: 'hockey', label: 'Hockey support', blurb: 'Power, managed around the season' }
 	];
 	const splits = [
-		{ id: 'auto', label: 'Auto', blurb: 'The engine picks from your days' },
-		{ id: 'fullbody', label: 'Full body', blurb: 'Whole body each session' },
+		{ id: 'auto', label: 'Auto (recommended)', blurb: 'Each week: as many lift days as fit around games and busy days, and the split that suits them' },
+		{ id: 'fullbody', label: 'Full body', blurb: 'Whole body each session, alternating A and B' },
 		{ id: 'upper_lower', label: 'Upper / Lower', blurb: 'Alternate upper and lower' },
 		{ id: 'ppl', label: 'Push / Pull / Legs', blurb: 'Classic 3-way split' }
 	];
@@ -117,7 +117,7 @@
 
 		<h2 class="section-title">Training</h2>
 		<div class="pad grid2">
-			<label class="field"><input type="number" inputmode="numeric" name="sessionsPerWeek" min="1" max="7" value={p?.sessionsPerWeek ?? 3} /><span class="label">Lift days / week</span></label>
+			<label class="field"><input type="number" inputmode="numeric" name="sessionsPerWeek" min="1" max="7" value={p?.sessionsPerWeek ?? 3} /><span class="label">{(p?.splitType ?? 'auto') === 'auto' ? 'Most lift days / week' : 'Lift days / week'}</span></label>
 			<label class="field"><input type="number" inputmode="numeric" name="timeBudgetMin" min="20" max="180" step="5" value={p?.timeBudgetMin ?? 60} /><span class="label">Minutes / session</span></label>
 			<label class="field span2">
 				<select name="experience">

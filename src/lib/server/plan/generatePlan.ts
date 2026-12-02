@@ -269,6 +269,20 @@ async function hardRideKind(db: DB, profile: Profile, phase: Phase, today: strin
 
 // ---------------------------------------------------------------- generate
 
+const gamesIn = (week: WeekContext) => week.games.filter((g) => week.dates.includes(g)).length;
+
+/**
+ * How many lift days this week (owner, 2026-12-01: "recommend the best option all
+ * the time based around my available days and workload including hockey").
+ * The most that all fit around games, busy evenings and recovery rules, capped
+ * at 2 in a week with 3+ games (games are hard sessions too). At least 1.
+ */
+export function autoLiftDays(most: number, week: WeekContext, fits: (n: number) => boolean): number {
+	const cap = gamesIn(week) >= 3 ? Math.min(most, 2) : most;
+	for (let n = Math.max(1, cap); n > 1; n--) if (fits(n)) return n;
+	return 1;
+}
+
 export interface GenerateResult {
 	blockId: number;
 	sessions: number;
@@ -287,17 +301,39 @@ async function generateWeek(db: DB, blockId: number, phase: Phase, profile: Prof
 
 	const ctx = await loadContext(db, start);
 	const week = await weekContext(db, start);
-	const templates = weekTemplates(profile.splitType, sessionsPerWeek);
+	const planFor = (n: number) => {
+		const templates = weekTemplates(profile.splitType, n);
+		const plan = planWeek({
+			dates: week.dates,
+			games: week.games,
+			unavailable: week.unavailable,
+			noLower: week.noLower,
+			lifts: templates.map((t, i) => ({ id: i, legLoad: t.legLoad })),
+			rides: Math.max(0, profile.ridesPerWeek ?? 0),
+			intervalsAllowed: true
+		});
+		return { templates, plan };
+	};
 
-	const plan = planWeek({
-		dates: week.dates,
-		games: week.games,
-		unavailable: week.unavailable,
-		noLower: week.noLower,
-		lifts: templates.map((t, i) => ({ id: i, legLoad: t.legLoad })),
-		rides: Math.max(0, profile.ridesPerWeek ?? 0),
-		intervalsAllowed: true
-	});
+	// Auto: as many lift days as fit this week (up to the profile's most), and
+	// the split that suits that number. A fixed split keeps its day count.
+	let liftDaysThisWeek = sessionsPerWeek;
+	if (profile.splitType === 'auto') {
+		liftDaysThisWeek = autoLiftDays(sessionsPerWeek, week, (n) => planFor(n).plan.unplacedLifts.length === 0);
+		console.log(`[plan] auto: ${liftDaysThisWeek} lift day(s) this week (most ${sessionsPerWeek}, ${gamesIn(week)} game(s))`);
+	}
+	const { templates, plan } = planFor(liftDaysThisWeek);
+
+	// The phase's target follows the week's plan, so a smaller week isn't "missed".
+	const [cur] = await db
+		.select()
+		.from(schema.blockPhases)
+		.where(and(eq(schema.blockPhases.blockId, blockId), eq(schema.blockPhases.phase, phase)));
+	if (cur && profile.splitType === 'auto')
+		await db
+			.update(schema.blockPhases)
+			.set({ targetSessions: cur.bankedSessions + (phase === 'deload' ? Math.max(1, Math.round(liftDaysThisWeek / 2)) : liftDaysThisWeek) })
+			.where(eq(schema.blockPhases.id, cur.id));
 
 	// Lift days: placed ones on their date, unplaced ones kept as 'skipped' (the
 	// phase-extension logic counts them as missed unless a reflow finds room).

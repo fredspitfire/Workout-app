@@ -3,6 +3,16 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.16.0 — 2026-12-01
+
+- **Auto picks the week, not just the split.** Each week the planner fits as
+  many lift days as it can around games, busy evenings and recovery rules, up
+  to your "most lift days", and lifts at most 2 days in a week with 3+ games.
+  The split follows: full body (alternating A and B) for 1–3 days, upper/lower
+  at 4, push/pull/legs beyond. A smaller week isn't counted as missed work.
+- **Full body is now two different days**: A (squat, bench, pull-ups…) and B
+  (deadlift, overhead press, rows…), so each muscle gets hit twice a week.
+
 ## 1.15.0 — 2026-12-01
 
 - **Weights follow the phase and your real strength.** Each lift now has a

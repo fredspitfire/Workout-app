@@ -59,3 +59,20 @@ describe('weights from the strength estimate', () => {
 		expect(block.currentPhase).toBe('onramp');
 	});
 });
+
+describe('auto split', () => {
+	it('plans as many lift days as fit, with the split to match', async () => {
+		const { autoLiftDays } = await import('./generatePlan.ts');
+		const week = { dates: ['2026-12-05', '2026-12-06', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'], games: ['2026-12-06'], unavailable: [], noLower: [] };
+		expect(autoLiftDays(4, week, (n) => n <= 3)).toBe(3);
+		expect(autoLiftDays(4, { ...week, games: ['2026-12-06', '2026-12-08', '2026-12-10'] }, () => true)).toBe(2); // heavy game week
+		expect(autoLiftDays(4, week, () => false)).toBe(1);
+
+		await db.update(schema.profile).set({ splitType: 'auto', sessionsPerWeek: 3 });
+		await generatePlan(db, new Date('2026-12-05T12:00:00'));
+		const lifts = await db.select().from(schema.plannedSessions).where(eq(schema.plannedSessions.kind, 'lift'));
+		expect(lifts.map((s) => s.template).sort()).toEqual(['Full body A', 'Full body A', 'Full body B']);
+		const [ph] = await db.select().from(schema.blockPhases).where(eq(schema.blockPhases.phase, 'onramp'));
+		expect(ph.targetSessions).toBe(3);
+	});
+});
