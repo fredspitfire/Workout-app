@@ -9,7 +9,7 @@ describe('load by phase', () => {
 		expect(on).toBeCloseTo(0.732, 2);
 		expect(acc).toBeCloseTo(0.789, 2);
 		expect(int).toBeCloseTo(0.833, 2);
-		expect(loadPct('deload', 6)).toBe(0.65);
+		expect(loadPct('deload', 6)).toBeCloseTo(0.75, 2); // 4 in reserve
 	});
 });
 
@@ -17,9 +17,10 @@ describe('time off', () => {
 	it('keeps strength for ~3 weeks, then declines slowly', () => {
 		expect(detrainFactor(10)).toBe(1);
 		expect(detrainFactor(30)).toBe(0.97);
-		expect(detrainFactor(226)).toBe(0.85);
-		expect(detrainFactor(1500)).toBe(0.8);
-		expect(estimateOn({ value: 158, at: '2026-04-19' }, '2026-12-05')).toBeCloseTo(134.3, 1);
+		expect(detrainFactor(226)).toBe(0.88);
+		expect(detrainFactor(300)).toBe(0.88);
+		expect(detrainFactor(1500)).toBe(0.85);
+		expect(estimateOn({ value: 158, at: '2026-04-19' }, '2026-12-05')).toBeCloseTo(139.0, 1);
 	});
 });
 
@@ -50,7 +51,8 @@ describe('after a workout', () => {
 	it('rises on evidence of more', () => {
 		expect(updateEstimate(150, [{ weight: 145, reps: 6 }], t)).toBeCloseTo(epley(145, 8));
 	});
-	it('drops to what a set below the range shows', () => {
-		expect(updateEstimate(180, [{ weight: 135, reps: 6 }, { weight: 135, reps: 3 }], t)).toBeCloseTo(epley(135, 3));
+	it('drops to what a set below the range shows, at most 5% in one workout', () => {
+		expect(updateEstimate(155, [{ weight: 135, reps: 6 }, { weight: 135, reps: 3 }], t)).toBeCloseTo(epley(135, 3)); // 148.5, within 5%
+		expect(updateEstimate(180, [{ weight: 135, reps: 3 }], t)).toBeCloseTo(171); // capped
 	});
 });

@@ -3,6 +3,22 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.17.0 — 2026-12-03
+
+From a research review of the coach's numbers:
+
+- **Deload keeps the weight, cuts the volume.** Deload weeks now load at
+  4 reps in reserve (about 75% of your estimate instead of 65%), with 2 sets
+  for main lifts and accessories. The research favours less volume, not a
+  near-rest week.
+- **Gentler cut after long breaks**: 88% of your estimate after 6–12 months
+  off (was 85%), 85% after a year or more (was 80%).
+- **One bad set can't tank next week**: a set below the range lowers your
+  estimate by at most 5% per workout. Two bad workouts in a row still back
+  the weight off.
+- **Longer accessory rest**: about 90 s (was 45–60 s).
+- **Zone test every 6 weeks** instead of 8.
+
 ## 1.16.0 — 2026-12-01
 
 - **Auto picks the week, not just the split.** Each week the planner fits as

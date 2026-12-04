@@ -675,7 +675,7 @@ function buildPrescription(
 		topWeight,
 		repMin: Math.max(8, range.min + 3),
 		repMax,
-		sets: 3,
+		sets: phase === 'deload' ? 2 : 3, // deload cuts volume (Bell 2023)
 		perSetIncrement: null,
 		restSeconds: restSeconds({ compound: false, repMax, phase })
 	};

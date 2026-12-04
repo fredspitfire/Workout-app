@@ -18,6 +18,14 @@
 import type { Phase, WorkingSet } from './types.ts';
 import { daysBetween } from './dates.ts';
 
+/**
+ * Most a single workout can lower the estimate: one bad day (sleep, stress)
+ * shouldn't cut next week's weights much, and reps-in-reserve guesses are noisy
+ * (Halperin 2022: lifters underestimate by ~1 rep). Repeated misses still back
+ * off through the stall rule (progression.ts). Judgment, no direct source.
+ */
+export const MAX_DROP_PER_WORKOUT = 0.05;
+
 /** Reps beyond this tell little about a max; formulas overshoot. */
 const MAX_REPS_FOR_ESTIMATE = 15;
 
@@ -37,15 +45,20 @@ export const PHASE_RIR: Record<Exclude<Phase, 'deload'>, number> = {
 	intensification: 1
 };
 
-/** Deload: a flat share of the estimate (fewer sets come from the goal). */
-export const DELOAD_PCT = 0.65;
+/**
+ * Deload: cut the volume, keep the weight near normal (Bell et al. 2023 Delphi
+ * consensus: reduce training stress, mainly by volume; Coleman et al. 2024: a
+ * full week off mid-block cost strength gains). 4 reps in reserve, one more
+ * than On-Ramp; fewer sets come from buildPrescription.
+ */
+export const DELOAD_RIR = 4;
 
-/** Reps in reserve a phase asks for (deload counts as plenty). */
-export const rirFor = (phase: Phase) => (phase === 'deload' ? 5 : PHASE_RIR[phase]);
+/** Reps in reserve a phase asks for. */
+export const rirFor = (phase: Phase) => (phase === 'deload' ? DELOAD_RIR : PHASE_RIR[phase]);
 
 /** Share of the estimate to load for a phase and the top of its rep range. */
 export function loadPct(phase: Phase, repMax: number): number {
-	return phase === 'deload' ? DELOAD_PCT : pctOf1rm(repMax + PHASE_RIR[phase]);
+	return pctOf1rm(repMax + rirFor(phase));
 }
 
 /**
@@ -60,8 +73,10 @@ export function detrainFactor(days: number): number {
 	if (days < 42) return 0.97;
 	if (days < 84) return 0.94;
 	if (days < 180) return 0.9;
-	if (days < 365) return 0.85;
-	return 0.8;
+	// Trained lifters lose less than untrained (Bosquet 2013); no study supports
+	// deeper cuts for recreational lifters after long breaks.
+	if (days < 365) return 0.88;
+	return 0.85;
 }
 
 export interface Estimate {
@@ -110,7 +125,10 @@ export function updateEstimate(before: number, sets: WorkingSet[], t: SessionTar
 	const valid = sets.filter((s) => s.weight > 0 && s.reps > 0);
 	if (!valid.length) return before;
 	const misses = valid.filter((s) => s.reps < t.repMin);
-	if (misses.length) return Math.min(before, Math.max(...misses.map((s) => epley(s.weight, s.reps))));
+	if (misses.length) {
+		const shown = Math.max(...misses.map((s) => epley(s.weight, s.reps)));
+		return Math.min(before, Math.max(shown, before * (1 - MAX_DROP_PER_WORKOUT)));
+	}
 	const shown = Math.max(...valid.map((s) => epley(s.weight, s.reps >= t.repMax ? s.reps + t.rir : s.reps)));
 	return Math.max(before, shown);
 }

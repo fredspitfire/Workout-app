@@ -13,7 +13,10 @@ export interface RestInput {
 
 /** Prescribed rest in seconds, clamped to a sane 45s–4min range. */
 export function restSeconds({ compound, repMax, phase }: RestInput): number {
-	let rest = compound ? 150 : 75; // base: compounds rest more than accessories
+	// Base: compounds rest more than accessories. Accessories ~90 s at 8–12 reps:
+	// 3-min rests beat 1-min for strength and size on 8–12RM sets (Schoenfeld
+	// et al. 2016); reviews are mixed (Grgic 2017), so not the full 3 minutes.
+	let rest = compound ? 150 : 105;
 
 	// Rep target: fewer reps (heavier) → more rest.
 	if (repMax <= 3) rest += 60;

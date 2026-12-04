@@ -57,8 +57,8 @@ export const CARDIO_DEFAULTS = {
 	/** Interval reps are judged on HR over the last part of each rep (HR lags). */
 	judgeLastS: 120,
 	lthrTest: { warmupS: 600, testS: 1800, cooldownS: 600, ignoreFirstS: 600 },
-	/** Re-test about every 8 weeks. */
-	lthrRetestDays: 56,
+	/** Re-test about every 6 weeks (Friel recommends 4–6). */
+	lthrRetestDays: 42,
 	/** Rides before the first field test is offered (~3 weeks of riding). */
 	ridesBeforeFirstTest: 6,
 	checkRideS: 360,
