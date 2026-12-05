@@ -1,12 +1,12 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { and, asc, eq, gte, lte, inArray } from 'drizzle-orm';
-import { db, schema } from '$lib/server/db';
-import { generatePlan, advanceWeek, reflowWeek, ensureCurrentWeek, currentWeekStart } from '$lib/server/plan/generatePlan';
-import { applyTweak } from '$lib/server/plan/applyTweak';
-import { applyCheckin, describeMoves, CHECKIN_LEVELS, type CheckinLevel } from '$lib/server/plan/checkin';
-import { rideView, logRide, getCardioState, zonesFor } from '$lib/server/cardio/rides';
-import { syncIfStale } from '$lib/server/jobs';
-import { adjustLiftSession, addDays, localIso, type Phase } from '$lib/engine';
+import { db, schema } from '#lib/server/db/index.ts';
+import { generatePlan, advanceWeek, reflowWeek, ensureCurrentWeek, currentWeekStart } from '#lib/server/plan/generatePlan.ts';
+import { applyTweak } from '#lib/server/plan/applyTweak.ts';
+import { applyCheckin, describeMoves, CHECKIN_LEVELS, type CheckinLevel } from '#lib/server/plan/checkin.ts';
+import { rideView, logRide, getCardioState, zonesFor } from '#lib/server/cardio/rides.ts';
+import { syncIfStale } from '#lib/server/jobs.ts';
+import { adjustLiftSession, addDays, localIso, type Phase } from '#lib/engine/index.ts';
 import type { Actions } from '@sveltejs/kit';
 
 /** Shared by Today and Plan: the active block, this week, today's session, games, zones. */

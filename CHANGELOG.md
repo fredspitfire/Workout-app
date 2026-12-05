@@ -3,6 +3,15 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.20.0 — 2026-12-04
+
+- **Upgraded to SvelteKit 3** (the app framework), which clears its security
+  advisories. Nothing should look or work differently. Behind the scenes:
+  - Expected errors (404s, "not found" pages) now log as one-line warnings;
+    real failures still log in full with a reference code.
+  - The Wahoo "Connect" button may only redirect to Wahoo's own site.
+  - The offline cache (service worker) uses SvelteKit 3's new asset list.
+
 ## 1.19.1 — 2026-12-04
 
 - Security update: `ws` (pulled in by the database library) bumped past a

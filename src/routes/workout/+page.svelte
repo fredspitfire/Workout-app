@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
-	import { enhance } from '$app/forms';
-	import { intraSessionAdjust, planWarmups, isRepsOnly, BARBELL_LB } from '$lib/engine';
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
-	import Sheet from '$lib/ui/Sheet.svelte';
-	import { beats, addToBests, e1rm, fmtLb, type PrKind, fmt1rm } from '$lib/progress';
-	import { loadBar, loadPin, parsePlates, fmtPlate } from '$lib/plates';
-	import { afterSet } from '$lib/supersets';
-	import { keepAwake, letSleep, type AwakeMode } from '$lib/ui/keepAwake';
-	import { restAlertIn, cancelRestAlert, inApp } from '$lib/ui/restAlert';
-	import type { SubmitFunction } from '@sveltejs/kit';
+	import { enhance, type SubmitFunction } from '$app/forms';
+	import { intraSessionAdjust, planWarmups, isRepsOnly, BARBELL_LB } from '#lib/engine/index.ts';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import { beats, addToBests, e1rm, fmtLb, type PrKind, fmt1rm } from '#lib/progress.ts';
+	import { loadBar, loadPin, parsePlates, fmtPlate } from '#lib/plates.ts';
+	import { afterSet } from '#lib/supersets.ts';
+	import { keepAwake, letSleep, type AwakeMode } from '#lib/ui/keepAwake.ts';
+	import { restAlertIn, cancelRestAlert, inApp } from '#lib/ui/restAlert.ts';
 
 	let finishSheet = $state<Sheet>();
 
@@ -29,7 +28,7 @@
 	// Keep the screen on while the workout is open (needs a first tap).
 	let awake = $state<AwakeMode | null>(null);
 	onMount(() => {
-		const wake = () => keepAwake().then((m) => (awake = m));
+		const wake = () => keepAwake().then((m) => awake = m);
 		window.addEventListener('pointerdown', wake, { once: true });
 		return () => {
 			window.removeEventListener('pointerdown', wake);
@@ -49,7 +48,11 @@
 		for (const g of groups) if (g !== null && !m.has(g)) m.set(g, String.fromCharCode(65 + m.size));
 		return m;
 	})();
-	const membersOf = (g: number | null) => (g === null ? [] : groups.map((x, k) => (x === g ? k : -1)).filter((k) => k >= 0));
+
+	const membersOf = (g: number | null) => g === null
+		? []
+		: groups.map((x, k) => x === g ? k : -1).filter((k) => k >= 0);
+
 	const roundRest = (g: number) => Math.max(...membersOf(g).map((k) => exercises[k].restSeconds ?? 120));
 
 	// Quick swap: another exercise for the same job, before its first set.
@@ -92,7 +95,7 @@
 	// Reference pictures: start and end position, alternated like a slow GIF.
 	const IMG_BASE = 'https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@f00c92c7dcf1216a928a52c3706c7ce8e2f71ed5/exercises/';
 	let frame = $state(0);
-	const frameTimer = setInterval(() => (frame = 1 - frame), 1100);
+	const frameTimer = setInterval(() => frame = 1 - frame, 1100);
 	onDestroy(() => clearInterval(frameTimer));
 	let picSheet = $state<Sheet>();
 
@@ -136,7 +139,7 @@
 		const dir = i > view ? 1 : -1;
 		view = i;
 		dragX = dir * 360; // new card starts off-screen, then slides to centre
-		requestAnimationFrame(() => requestAnimationFrame(() => (dragX = 0)));
+		requestAnimationFrame(() => requestAnimationFrame(() => dragX = 0));
 	}
 
 	const suggestedWeight = (i: number): number => log[i].straightWeight;
@@ -203,8 +206,9 @@
 	function dayName(date: string) {
 		return new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 	}
-	const histCompact = (sets: { weight: number; reps: number }[]) =>
-		sets.map((s) => (s.weight > 0 ? `${s.weight}×${s.reps}` : `${s.reps}`)).join(', ');
+
+	const histCompact = (sets: { weight: number; reps: number }[]) => sets.map((s) => s.weight > 0 ? `${s.weight}×${s.reps}` : `${s.reps}`).join(', ');
+
 	// Bodyweight with nothing to add (pull-ups): reps only, no weight.
 	const repsOnly = (e: { equipmentType: string; increment: number | null }) => isRepsOnly(e);
 
@@ -281,9 +285,12 @@
 		const { go, rest } = afterSet(groups, log.map((l) => l.complete), i);
 		const g = groups[i];
 		const nx = go ?? i;
-		const nextText = log[nx].complete ? '' : `${exercises[nx].name}, set ${log[nx].done.length + 1} of ${totalSets[nx]}`;
-		if (rest) startRest(g !== null ? roundRest(g) : (ex.restSeconds ?? 120), nextText && `Next: ${nextText}`);
-		else skipRest();
+
+		const nextText = log[nx].complete
+			? ''
+			: `${exercises[nx].name}, set ${log[nx].done.length + 1} of ${totalSets[nx]}`;
+
+		if (rest) startRest(g !== null ? roundRest(g) : ex.restSeconds ?? 120, nextText && `Next: ${nextText}`); else skipRest();
 		if (go !== null) setTimeout(() => goTo(go), rest ? 350 : 250);
 	}
 
@@ -410,7 +417,7 @@
 			</div>
 		{/if}
 
-		<div class="sets" class:bw={noWeight} role="list" aria-label="Sets">
+		<div class="sets" class:bw={noWeight} role="group" aria-label="Sets">
 			<div class="sethead label-m" aria-hidden="true"><span>Set</span>{#if !noWeight}<span>lb</span>{/if}<span>Reps</span><span></span></div>
 			{#each { length: rowCount } as _, k}
 				{@const s = st.done[k]}
@@ -418,7 +425,6 @@
 				{@const live = current || sel === k}
 				<button
 					type="button"
-					role="listitem"
 					class="setrow num"
 					class:done={!!s}
 					class:current
@@ -445,33 +451,33 @@
 		{#if !st.complete || sel !== null}
 			<div class="entry">
 				{#if !noWeight}
-				<div class="stepper">
-					<span class="lbl label-l">Weight <span class="variant">lb</span></span>
-					<div class="row">
+					<div class="stepper">
+						<span class="lbl label-l">Weight <span class="variant">lb</span></span>
+						<div class="row">
 						<button type="button" class="round" aria-label="Less weight" onclick={() => adjustWeight(-(ex.increment || 5))}><Icon name="minus" size={28} /></button>
 						<input class="num" type="number" inputmode="decimal" aria-label="Weight" bind:value={inputWeight} />
 						<button type="button" class="round" aria-label="More weight" onclick={() => adjustWeight(ex.increment || 5)}><Icon name="add" size={28} /></button>
-					</div>
-					{#if loading}
-						<div class="plates" aria-live="polite">
-							{#if Number(inputWeight) < base}
-								<span class="body-s variant">Lighter than the {fmtLb(barWeight)} lb bar</span>
-							{:else if loading.below.perSide.length === 0}
-								<span class="body-s variant">{onPin ? 'No plates' : 'Empty bar'}</span>
-							{:else}
-								<span class="body-s variant">{onPin ? 'On the pin' : 'Each side'}</span>
-								<span class="stack" aria-label="{onPin ? 'On the pin' : 'Each side'}: {loading.below.perSide.map(fmtPlate).join(', ')} lb">
-									{#each loading.below.perSide as w}
-										<span class="plate num" style="height: {Math.round(18 + Math.min(w, 45) * 0.6)}px">{fmtPlate(w)}</span>
-									{/each}
-								</span>
-							{/if}
-							{#if Number(inputWeight) >= base && !loading.below.exact}
-								<span class="body-s nomake">Can’t make {fmtLb(Number(inputWeight))} with your plates: {fmtLb(loading.below.total)}{loading.above ? ` or ${fmtLb(loading.above.total)}` : ''} lb</span>
-							{/if}
 						</div>
-					{/if}
-				</div>
+						{#if loading}
+							<div class="plates" aria-live="polite">
+								{#if Number(inputWeight) < base}
+									<span class="body-s variant">Lighter than the {fmtLb(barWeight)} lb bar</span>
+								{:else if loading.below.perSide.length === 0}
+									<span class="body-s variant">{onPin ? 'No plates' : 'Empty bar'}</span>
+								{:else}
+									<span class="body-s variant">{onPin ? 'On the pin' : 'Each side'}</span>
+								<span class="stack" aria-label="{onPin ? 'On the pin' : 'Each side'}: {loading.below.perSide.map(fmtPlate).join(', ')} lb">
+										{#each loading.below.perSide as w}
+										<span class="plate num" style="height: {Math.round(18 + Math.min(w, 45) * 0.6)}px">{fmtPlate(w)}</span>
+										{/each}
+									</span>
+								{/if}
+								{#if Number(inputWeight) >= base && !loading.below.exact}
+								<span class="body-s nomake">Can’t make {fmtLb(Number(inputWeight))} with your plates: {fmtLb(loading.below.total)}{loading.above ? ` or ${fmtLb(loading.above.total)}` : ''} lb</span>
+								{/if}
+							</div>
+						{/if}
+					</div>
 				{/if}
 				<div class="stepper">
 					<span class="lbl label-l">Reps <span class="variant">target {ex.repMax}</span></span>
@@ -502,7 +508,12 @@
 			<p class="donenote title-m"><Icon name="check_circle" />Done. Swipe for the next exercise.</p>
 		{/if}
 
-		<button type="button" class="btn text prevbtn" onclick={() => (showHistory = !showHistory)} aria-expanded={showHistory}>
+		<button
+			type="button"
+			class="btn text prevbtn"
+			onclick={() => showHistory = !showHistory}
+			aria-expanded={showHistory}
+		>
 			{showHistory ? 'Hide previous sessions' : 'Previous sessions'}
 		</button>
 		{#if showHistory}

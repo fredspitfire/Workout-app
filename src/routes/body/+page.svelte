@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
-	import Sheet from '$lib/ui/Sheet.svelte';
-	import LineChart from '$lib/ui/LineChart.svelte';
-	import { BODY_METRICS, METRIC, fmtBody, type BodyMetric } from '$lib/body';
-	import { addDays } from '$lib/engine/dates';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import LineChart from '#lib/ui/LineChart.svelte';
+	import { BODY_METRICS, METRIC, fmtBody, type BodyMetric } from '#lib/body.ts';
+	import { addDays } from '#lib/engine/dates.ts';
 
 	let { data } = $props();
 

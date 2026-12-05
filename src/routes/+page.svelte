@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
-	import Sheet from '$lib/ui/Sheet.svelte';
-	import WeekStrip from '$lib/ui/WeekStrip.svelte';
-	import AdjustSheet from '$lib/ui/AdjustSheet.svelte';
-	import { buildWeek, phaseLabel, GOAL_LABELS, CHECKIN_LABELS, dayLong, wdShort, wahooIntent } from '$lib/ui/week';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import WeekStrip from '#lib/ui/WeekStrip.svelte';
+	import AdjustSheet from '#lib/ui/AdjustSheet.svelte';
+	import { buildWeek, phaseLabel, GOAL_LABELS, CHECKIN_LABELS, dayLong, wdShort, wahooIntent } from '#lib/ui/week.ts';
 
 	let { data } = $props();
 

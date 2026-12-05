@@ -1,3 +1,5 @@
+import type { HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
+
 /**
  * Server bootstrap.
  *
@@ -5,16 +7,15 @@
  * date (taking a backup first whenever there's something to change), then starts
  * the background jobs (nightly backups, and the planner jobs added in Phase 9).
  */
-import { building } from '$app/environment';
-import { env } from '$env/dynamic/private';
+import { building } from '$app/env';
+import { DATABASE_URL, BACKUP_DIR, BACKUP_RETENTION, BACKUP_HOUR } from '$app/env/private';
 import { createClient } from '@libsql/client';
-import { startBackupScheduler, runBackup, databaseFilePath } from '$lib/server/backup';
-import { migrate, pendingChanges } from '$lib/server/db/migrate';
-import { APP_VERSION } from '$lib/version';
-import { startJobs } from '$lib/server/jobs';
-import type { HandleServerError, ServerInit } from '@sveltejs/kit';
+import { startBackupScheduler, runBackup, databaseFilePath } from '#lib/server/backup.ts';
+import { migrate, pendingChanges } from '#lib/server/db/migrate.ts';
+import { APP_VERSION } from '#lib/version.ts';
+import { startJobs } from '#lib/server/jobs.ts';
 
-const databaseUrl = () => env.DATABASE_URL ?? 'file:./data/coach.db';
+const databaseUrl = () => DATABASE_URL ?? 'file:./data/coach.db';
 
 export const init: ServerInit = async () => {
 	if (building) return;
@@ -28,7 +29,7 @@ export const init: ServerInit = async () => {
 			// Protect the training history before touching the schema.
 			if (databaseFilePath(url)) {
 				try {
-					const b = await runBackup({ databaseUrl: url, backupDir: env.BACKUP_DIR || undefined });
+					const b = await runBackup({ databaseUrl: url, backupDir: BACKUP_DIR || undefined });
 					console.log(`[migrate] pre-migration backup: ${b.file}`);
 				} catch (e) {
 					console.error('[migrate] pre-migration backup failed (continuing):', e);
@@ -43,31 +44,29 @@ export const init: ServerInit = async () => {
 
 	startBackupScheduler({
 		databaseUrl: url,
-		backupDir: env.BACKUP_DIR || undefined,
-		retention: env.BACKUP_RETENTION ? Number(env.BACKUP_RETENTION) : undefined,
-		hour: env.BACKUP_HOUR ? Number(env.BACKUP_HOUR) : undefined
+		backupDir: BACKUP_DIR || undefined,
+		retention: BACKUP_RETENTION ? Number(BACKUP_RETENTION) : undefined,
+		hour: BACKUP_HOUR ? Number(BACKUP_HOUR) : undefined
 	});
 	startJobs();
 };
 
 /**
- * Central error monitoring. SvelteKit calls this for any unexpected server error
- * (thrown in a load/action, not an explicit `error()`/`fail()`/`redirect()`). We log
- * it with a short reference id + request context, and hand the client a safe message
+ * Central error monitoring. SvelteKit calls this for every server error (not
+ * redirects). Unexpected ones (5xx, or anything thrown by our code) are logged
+ * with a short reference id + request context, and hand the client a safe message
  * plus that id — so a stack trace never leaks, but the user can quote the code.
  */
-export const handleError: HandleServerError = ({ error, event, status, message }) => {
+export const handleError: HandleServerError = (input) => {
+	const { event } = input;
 	const id = Math.random().toString(36).slice(2, 8);
-	if (status === 404) {
-		console.warn(`[404] ${event.request.method} ${event.url.pathname}`);
-		return { message, id };
+	const where = `${event.request.method} ${event.url.pathname}`;
+	// SvelteKit 3 sends every error here, including the app's own error(4xx) and
+	// 404s: those are expected, so a warning line and their message as is.
+	if (input.kind !== 'unknown' && input.error.status < 500) {
+		console.warn(`[${input.error.status}] ${where} ${input.error.message}`);
+		return { id };
 	}
-	console.error(
-		`[error ${id}] ${event.request.method} ${event.url.pathname} (${status}) ${message}`,
-		error
-	);
-	return {
-		message: status >= 500 ? 'Something went wrong on our end.' : message,
-		id
-	};
+	console.error(`[error ${id}] ${where}`, input.error);
+	return { message: 'Something went wrong on our end.', id };
 };

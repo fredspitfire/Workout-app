@@ -9,7 +9,7 @@
  *    notification is replaced with what changed. No HA automation to maintain.
  */
 import { and, eq, ne, count } from 'drizzle-orm';
-import { env } from '$env/dynamic/private';
+import { ORIGIN } from '$app/env/private';
 import { db } from '../db/index.ts';
 import * as schema from '../db/schema.ts';
 import { haAvailable, haWebsocket, notify } from '../ha/client.ts';
@@ -21,7 +21,7 @@ import { notificationDue, buildPayload, buildFollowUp, parseAction, type Session
 
 type Session = typeof schema.plannedSessions.$inferSelect;
 
-const appUrl = () => env.ORIGIN || null;
+const appUrl = () => ORIGIN || null;
 const CHECKIN_WORD: Record<string, string> = { tired: 'Tired', short: 'Short on time', sore: 'Sore legs' };
 
 async function summarize(session: Session): Promise<SessionSummary | null> {
@@ -87,7 +87,11 @@ export async function sendTestNotification(target: string): Promise<void> {
 	await notify(target, {
 		title: 'Training Coach',
 		message: 'Test notification — the session reminders will arrive like this, with Tired / Short on time / Can’t today buttons.',
-		data: { tag: 'coach-test', channel: 'Training', ...(appUrl() ? { clickAction: appUrl(), url: appUrl() } : {}) }
+		data: {
+			tag: 'coach-test',
+			channel: 'Training',
+			...appUrl() ? { clickAction: appUrl(), url: appUrl() } : {}
+		}
 	});
 }
 

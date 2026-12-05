@@ -6,22 +6,33 @@
  * manage. For local development, set HA_URL (e.g. http://homeassistant.local:8123)
  * and HA_TOKEN (a long-lived access token) in .env instead.
  */
-import { env } from '$env/dynamic/private';
+import { SUPERVISOR_TOKEN, HASSIO_TOKEN, HA_URL, HA_TOKEN } from '$app/env/private';
 
 function supervisorToken(): string | undefined {
-	return env.SUPERVISOR_TOKEN || env.HASSIO_TOKEN || undefined;
+	return SUPERVISOR_TOKEN || HASSIO_TOKEN || undefined;
 }
 
 export function haAvailable(): boolean {
-	return Boolean(supervisorToken() || (env.HA_URL && env.HA_TOKEN));
+	return Boolean(supervisorToken() || HA_URL && HA_TOKEN);
 }
 
 function base(): { api: string; ws: string; token: string } | null {
 	const sup = supervisorToken();
-	if (sup) return { api: 'http://supervisor/core/api', ws: 'ws://supervisor/core/websocket', token: sup };
-	if (env.HA_URL && env.HA_TOKEN) {
-		const root = env.HA_URL.replace(/\/+$/, '');
-		return { api: `${root}/api`, ws: `${root.replace(/^http/, 'ws')}/api/websocket`, token: env.HA_TOKEN };
+
+	if (sup) return {
+		api: 'http://supervisor/core/api',
+		ws: 'ws://supervisor/core/websocket',
+		token: sup
+	};
+
+	if (HA_URL && HA_TOKEN) {
+		const root = HA_URL.replace(/\/+$/, '');
+
+		return {
+			api: `${root}/api`,
+			ws: `${root.replace(/^http/, 'ws')}/api/websocket`,
+			token: HA_TOKEN
+		};
 	}
 	return null;
 }
@@ -99,6 +110,6 @@ export async function listNotifyTargets(): Promise<string[]> {
 }
 
 export async function notify(target: string, payload: Record<string, unknown>): Promise<void> {
-	if (!/^[a-z0-9_]+$/.test(target)) throw new HaError(`bad notify target "${target}"`);
+	if (!(/^[a-z0-9_]+$/).test(target)) throw new HaError(`bad notify target "${target}"`);
 	await haPost(`/services/notify/${target}`, payload);
 }

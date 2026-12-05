@@ -1,8 +1,8 @@
-import { db } from '$lib/server/db';
-import { localIso } from '$lib/engine/dates';
-import { latestWeight } from '$lib/server/body/stats';
-import { loadSetRows, activityDays, muscleWeek, prDays, liftList, recoveryNow } from '$lib/server/progress/data';
-import { summarizeLifts, monthGrid, periodRange, weekStreak } from '$lib/progress';
+import { db } from '#lib/server/db/index.ts';
+import { localIso } from '#lib/engine/dates.ts';
+import { latestWeight } from '#lib/server/body/stats.ts';
+import { loadSetRows, activityDays, muscleWeek, prDays, liftList, recoveryNow } from '#lib/server/progress/data.ts';
+import { summarizeLifts, monthGrid, periodRange, weekStreak } from '#lib/progress.ts';
 import type { PageServerLoad } from './$types';
 
 /**

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { PLATE_SIZES, parsePlates } from '$lib/plates';
+	import { PLATE_SIZES, parsePlates } from '#lib/plates.ts';
 	import { page } from '$app/state';
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	let { data, form } = $props();
 	const wahooParam = $derived(page.url.searchParams.get('wahoo'));

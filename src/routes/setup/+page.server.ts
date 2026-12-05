@@ -1,16 +1,16 @@
 import { redirect, fail } from '@sveltejs/kit';
-import { androidApkPath } from '$lib/server/androidApp';
-import { PLATE_SIZES } from '$lib/plates';
+import { androidApkPath } from '#lib/server/androidApp.ts';
+import { PLATE_SIZES } from '#lib/plates.ts';
 import { eq, type InferSelectModel } from 'drizzle-orm';
-import { db, schema } from '$lib/server/db';
-import type { Goal } from '$lib/engine';
-import { haAvailable, listCalendars, listNotifyTargets, type HaCalendar } from '$lib/server/ha/client';
-import { runCalendarSync, runWahooSync } from '$lib/server/jobs';
-import { wahooConfigured, loadTokens, exchangeCode, forgetTokens, redirectUri, redirectNeedsPaste } from '$lib/server/wahoo/client';
-import { wahooImportedCount } from '$lib/server/wahoo/sync';
-import { getHistoryImport, startHistoryImport } from '$lib/server/wahoo/history';
-import { sendTestNotification } from '$lib/server/notify/service';
-import { blockedIds, setBlocked, replaceBlocked } from '$lib/server/plan/library';
+import { db, schema } from '#lib/server/db/index.ts';
+import type { Goal } from '#lib/engine/index.ts';
+import { haAvailable, listCalendars, listNotifyTargets, type HaCalendar } from '#lib/server/ha/client.ts';
+import { runCalendarSync, runWahooSync } from '#lib/server/jobs.ts';
+import { wahooConfigured, loadTokens, exchangeCode, forgetTokens, redirectUri, redirectNeedsPaste } from '#lib/server/wahoo/client.ts';
+import { wahooImportedCount } from '#lib/server/wahoo/sync.ts';
+import { getHistoryImport, startHistoryImport } from '#lib/server/wahoo/history.ts';
+import { sendTestNotification } from '#lib/server/notify/service.ts';
+import { blockedIds, setBlocked, replaceBlocked } from '#lib/server/plan/library.ts';
 import type { PageServerLoad, Actions } from './$types';
 
 // The equipment.type column is a typed union in the schema; mirror it so the

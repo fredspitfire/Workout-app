@@ -1,7 +1,7 @@
 import { redirect, fail } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { db, schema } from '$lib/server/db';
-import { rideView, startRide, logRide } from '$lib/server/cardio/rides';
+import { db, schema } from '#lib/server/db/index.ts';
+import { rideView, startRide, logRide } from '#lib/server/cardio/rides.ts';
 import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = async ({ url }) => {

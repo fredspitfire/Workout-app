@@ -1,7 +1,7 @@
 <script lang="ts">
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
-	import { PR_LABEL, fmtLb, fmtInt, fmt1rm, fmtCompact } from '$lib/progress';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import { PR_LABEL, fmtLb, fmtInt, fmt1rm, fmtCompact } from '#lib/progress.ts';
 
 	let { data } = $props();
 

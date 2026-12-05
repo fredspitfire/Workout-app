@@ -7,11 +7,20 @@
  *  - Access tokens last 2 h; refreshing rotates BOTH tokens, so the new pair is
  *    written to disk (atomically) before it's used.
  */
-import { env } from '$env/dynamic/private';
+import {
+	WAHOO_CLIENT_ID,
+	WAHOO_CLIENT_SECRET,
+	WAHOO_TOKEN_FILE,
+	ORIGIN,
+	WAHOO_REDIRECT_URI
+} from '$app/env/private';
+
 import { readFile, writeFile, rename, mkdir, unlink } from 'node:fs/promises';
 import { dirname } from 'node:path';
 
 const API = 'https://api.wahooligan.com';
+/** Where the sign-in redirect goes (allowed as the one external redirect). */
+export const WAHOO_ORIGIN = API;
 export const WAHOO_SCOPES = 'user_read workouts_read offline_data';
 
 export interface WahooTokens {
@@ -22,15 +31,15 @@ export interface WahooTokens {
 }
 
 export function wahooConfigured(): boolean {
-	return Boolean(env.WAHOO_CLIENT_ID && env.WAHOO_CLIENT_SECRET);
+	return Boolean(WAHOO_CLIENT_ID && WAHOO_CLIENT_SECRET);
 }
 
-const tokenFile = () => env.WAHOO_TOKEN_FILE || './data/wahoo-tokens.json';
+const tokenFile = () => WAHOO_TOKEN_FILE || './data/wahoo-tokens.json';
 
 /** Wahoo only accepts https redirects; this one never loads, so the code is pasted into setup. */
 export const PASTE_REDIRECT_URI = 'https://localhost/wahoo/callback';
 
-const origin = () => (env.ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
+const origin = () => (ORIGIN || 'http://localhost:5173').replace(/\/+$/, '');
 
 /**
  * Must match the redirect URI registered on the Wahoo app exactly.
@@ -38,7 +47,7 @@ const origin = () => (env.ORIGIN || 'http://localhost:5173').replace(/\/+$/, '')
  * over https, else PASTE_REDIRECT_URI (the usual case on a home network).
  */
 export function redirectUri(): string {
-	if (env.WAHOO_REDIRECT_URI) return env.WAHOO_REDIRECT_URI;
+	if (WAHOO_REDIRECT_URI) return WAHOO_REDIRECT_URI;
 	return origin().startsWith('https://') ? `${origin()}/wahoo/callback` : PASTE_REDIRECT_URI;
 }
 
@@ -49,7 +58,7 @@ export function redirectNeedsPaste(): boolean {
 
 export function authorizeUrl(state: string): string {
 	const q = new URLSearchParams({
-		client_id: env.WAHOO_CLIENT_ID ?? '',
+		client_id: WAHOO_CLIENT_ID ?? '',
 		redirect_uri: redirectUri(),
 		scope: WAHOO_SCOPES,
 		response_type: 'code',
@@ -84,14 +93,25 @@ async function tokenRequest(params: Record<string, string>): Promise<WahooTokens
 		method: 'POST',
 		headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
 		body: new URLSearchParams({
-			client_id: env.WAHOO_CLIENT_ID ?? '',
-			client_secret: env.WAHOO_CLIENT_SECRET ?? '',
+			client_id: WAHOO_CLIENT_ID ?? '',
+			client_secret: WAHOO_CLIENT_SECRET ?? '',
 			...params
 		})
 	});
 	if (!res.ok) throw new Error(`Wahoo token request failed (${res.status}): ${(await res.text()).slice(0, 200)}`);
-	const j = (await res.json()) as { access_token: string; refresh_token: string; expires_in?: number };
-	const t = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: Date.now() + (j.expires_in ?? 7200) * 1000 };
+
+	const j = await res.json() as { 
+		access_token: string;
+		refresh_token: string;
+		expires_in?: number
+	 };
+
+	const t = {
+		access_token: j.access_token,
+		refresh_token: j.refresh_token,
+		expires_at: Date.now() + (j.expires_in ?? 7200) * 1000
+	};
+
 	await saveTokens(t); // persist BEFORE first use (the old pair is revoked once this one is used)
 	return t;
 }
@@ -114,7 +134,7 @@ async function api<T>(path: string): Promise<T> {
 	const token = await accessToken();
 	const res = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
 	if (!res.ok) throw new Error(`Wahoo GET ${path} → ${res.status}`);
-	return (await res.json()) as T;
+	return await res.json() as T;
 }
 
 export interface WahooWorkout {

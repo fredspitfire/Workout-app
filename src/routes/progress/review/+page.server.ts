@@ -1,7 +1,7 @@
-import { db } from '$lib/server/db';
-import { localIso } from '$lib/engine/dates';
-import { loadSetRows, review } from '$lib/server/progress/data';
-import { summarizeLifts, periodRange } from '$lib/progress';
+import { db } from '#lib/server/db/index.ts';
+import { localIso } from '#lib/engine/dates.ts';
+import { loadSetRows, review } from '#lib/server/progress/data.ts';
+import { summarizeLifts, periodRange } from '#lib/progress.ts';
 import type { PageServerLoad } from './$types';
 
 /** Month or year in review. `?p=YYYY-MM` or `?p=YYYY`; defaults to this month. */

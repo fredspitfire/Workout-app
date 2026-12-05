@@ -1,8 +1,8 @@
 /** Wahoo redirects here with ?code=…&state=…; exchange the code and go back to setup. */
 import { redirect } from '@sveltejs/kit';
 import { eq } from 'drizzle-orm';
-import { db, schema } from '$lib/server/db';
-import { exchangeCode } from '$lib/server/wahoo/client';
+import { db, schema } from '#lib/server/db/index.ts';
+import { exchangeCode } from '#lib/server/wahoo/client.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ url }) => {

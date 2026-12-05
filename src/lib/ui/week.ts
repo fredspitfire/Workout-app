@@ -1,4 +1,4 @@
-import { addDays, weekdayOf } from '$lib/engine';
+import { addDays, weekdayOf } from '#lib/engine/index.ts';
 
 export type Kind = 'lift' | 'ride' | 'game' | 'busy' | 'rest';
 

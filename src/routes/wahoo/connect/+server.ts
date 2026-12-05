@@ -1,7 +1,7 @@
 /** Start the Wahoo OAuth flow: remember a one-time state value, then redirect to Wahoo. */
 import { redirect, error } from '@sveltejs/kit';
-import { db, schema } from '$lib/server/db';
-import { authorizeUrl, wahooConfigured } from '$lib/server/wahoo/client';
+import { db, schema } from '#lib/server/db/index.ts';
+import { authorizeUrl, wahooConfigured, WAHOO_ORIGIN } from '#lib/server/wahoo/client.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async () => {
@@ -12,5 +12,6 @@ export const GET: RequestHandler = async () => {
 		.insert(schema.meta)
 		.values({ key: 'wahoo_oauth_state', value })
 		.onConflictDoUpdate({ target: schema.meta.key, set: { value } });
-	throw redirect(302, authorizeUrl(state));
+	// Off to Wahoo's sign-in page: the only outside site allowed here.
+	throw redirect(302, authorizeUrl(state), { external: [WAHOO_ORIGIN] });
 };

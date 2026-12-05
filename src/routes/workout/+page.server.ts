@@ -1,15 +1,15 @@
 import { redirect, fail } from '@sveltejs/kit';
 import { and, asc, desc, eq, ne } from 'drizzle-orm';
-import { db, schema } from '$lib/server/db';
-import { advanceWeek } from '$lib/server/plan/generatePlan';
-import { topAchieved, adjustLiftSession, liftVerdict, carryResult, estimateOn, updateEstimate, epley, rirFor, type WorkingSet, type Phase } from '$lib/engine';
-import { estimateBefore } from '$lib/server/plan/estimates';
-import { loadSetRows, liftForId } from '$lib/server/progress/data';
-import { loadContext } from '$lib/server/plan/generatePlan';
-import { alternativesFor, swapPlanned, blockedIds, setBlocked, replaceBlocked, addPreferred, refreshRepsOnly } from '$lib/server/plan/library';
-import { imageId } from '$lib/server/exerciseImages';
-import { orderByGroup } from '$lib/supersets';
-import { summarizeLifts, bestsOf, type Bests } from '$lib/progress';
+import { db, schema } from '#lib/server/db/index.ts';
+import { advanceWeek } from '#lib/server/plan/generatePlan.ts';
+import { topAchieved, adjustLiftSession, liftVerdict, carryResult, estimateOn, updateEstimate, epley, rirFor, type WorkingSet, type Phase } from '#lib/engine/index.ts';
+import { estimateBefore } from '#lib/server/plan/estimates.ts';
+import { loadSetRows, liftForId } from '#lib/server/progress/data.ts';
+import { loadContext } from '#lib/server/plan/generatePlan.ts';
+import { alternativesFor, swapPlanned, blockedIds, setBlocked, replaceBlocked, addPreferred, refreshRepsOnly } from '#lib/server/plan/library.ts';
+import { imageId } from '#lib/server/exerciseImages.ts';
+import { orderByGroup } from '#lib/supersets.ts';
+import { summarizeLifts, bestsOf, type Bests } from '#lib/progress.ts';
 import type { PageServerLoad, Actions } from './$types';
 
 const isoDate = (d: Date) =>

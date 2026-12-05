@@ -1,4 +1,4 @@
-import { loadDashboard, dashboardActions } from '$lib/server/views/dashboard';
+import { loadDashboard, dashboardActions } from '#lib/server/views/dashboard.ts';
 import type { PageServerLoad, Actions } from './$types';
 
 export const load: PageServerLoad = () => loadDashboard();

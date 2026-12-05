@@ -9,10 +9,10 @@
  */
 import { drizzle, type LibSQLDatabase } from 'drizzle-orm/libsql';
 import { createClient, type Client } from '@libsql/client';
-import { env } from '$env/dynamic/private';
+import { DATABASE_URL } from '$app/env/private';
 import * as schema from './schema.ts';
 
-const url = env.DATABASE_URL ?? 'file:./data/coach.db';
+const url = DATABASE_URL ?? 'file:./data/coach.db';
 
 let client: Client | undefined;
 let instance: LibSQLDatabase<typeof schema> | undefined;

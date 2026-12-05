@@ -1,7 +1,7 @@
 <script lang="ts">
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
-	import { PR_LABEL, fmtLb, fmt1rm } from '$lib/progress';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import { PR_LABEL, fmtLb, fmt1rm } from '#lib/progress.ts';
 
 	let { data } = $props();
 
@@ -55,10 +55,10 @@
 		</div>
 
 		<div class="calhead">
-			<a class="icon-btn" href="?m={data.prevMonth}" aria-label="Previous month" data-sveltekit-noscroll data-sveltekit-replacestate><Icon name="chevron_left" /></a>
+			<a class="icon-btn" href="?m={data.prevMonth}" aria-label="Previous month" data-sveltekit-reset="false" data-sveltekit-replacestate><Icon name="chevron_left" /></a>
 			<p class="title-m">{monthName(data.month)} <span class="variant num">· {plural(data.inMonth, 'day')}</span></p>
 			{#if data.nextMonth}
-				<a class="icon-btn" href="?m={data.nextMonth}" aria-label="Next month" data-sveltekit-noscroll data-sveltekit-replacestate><Icon name="chevron" /></a>
+				<a class="icon-btn" href="?m={data.nextMonth}" aria-label="Next month" data-sveltekit-reset="false" data-sveltekit-replacestate><Icon name="chevron" /></a>
 			{:else}
 				<span class="icon-btn ghost" aria-hidden="true"></span>
 			{/if}

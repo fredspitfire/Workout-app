@@ -1,7 +1,7 @@
 /** Download the Android app (see $lib/server/androidApp). */
 import { error } from '@sveltejs/kit';
 import { readFile, stat } from 'node:fs/promises';
-import { androidApkPath } from '$lib/server/androidApp';
+import { androidApkPath } from '#lib/server/androidApp.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async () => {

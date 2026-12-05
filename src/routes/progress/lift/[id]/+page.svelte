@@ -1,8 +1,8 @@
 <script lang="ts">
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import LineChart from '$lib/ui/LineChart.svelte';
-	import { addDays } from '$lib/engine/dates';
-	import { PR_LABEL, fmtLb, fmtInt, fmt1rm } from '$lib/progress';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import LineChart from '#lib/ui/LineChart.svelte';
+	import { addDays } from '#lib/engine/dates.ts';
+	import { PR_LABEL, fmtLb, fmtInt, fmt1rm } from '#lib/progress.ts';
 
 	let { data } = $props();
 

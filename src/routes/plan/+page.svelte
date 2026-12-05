@@ -1,10 +1,10 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
-	import Sheet from '$lib/ui/Sheet.svelte';
-	import AdjustSheet from '$lib/ui/AdjustSheet.svelte';
-	import { buildWeek, PHASES, phaseLabel, GOAL_LABELS, CHECKIN_LABELS, wdShort, dayNum, dayShort } from '$lib/ui/week';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
+	import Sheet from '#lib/ui/Sheet.svelte';
+	import AdjustSheet from '#lib/ui/AdjustSheet.svelte';
+	import { buildWeek, PHASES, phaseLabel, GOAL_LABELS, CHECKIN_LABELS, wdShort, dayNum, dayShort } from '#lib/ui/week.ts';
 
 	let { data, form } = $props();
 

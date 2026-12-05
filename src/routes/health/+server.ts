@@ -5,10 +5,9 @@
  * container's clock is in the right timezone (notifications fire at local times),
  * and that the HA API token is present (presence only, never its value).
  */
-import { json } from '@sveltejs/kit';
 import { sql } from 'drizzle-orm';
-import { db } from '$lib/server/db';
-import { APP_VERSION } from '$lib/version';
+import { db } from '#lib/server/db/index.ts';
+import { APP_VERSION } from '#lib/version.ts';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async () => {
@@ -20,7 +19,7 @@ export const GET: RequestHandler = async () => {
 		console.error('[health] db check failed', e);
 	}
 	const now = new Date();
-	return json(
+	return Response.json(
 		{
 			status: dbOk ? 'ok' : 'degraded',
 			version: APP_VERSION,

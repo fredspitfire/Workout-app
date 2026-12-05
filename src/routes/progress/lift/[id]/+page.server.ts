@@ -1,8 +1,8 @@
 import { error } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
-import { localIso } from '$lib/engine/dates';
-import { loadSetRows, liftForId } from '$lib/server/progress/data';
-import { summarizeLifts } from '$lib/progress';
+import { db } from '#lib/server/db/index.ts';
+import { localIso } from '#lib/engine/dates.ts';
+import { loadSetRows, liftForId } from '#lib/server/progress/data.ts';
+import { summarizeLifts } from '#lib/progress.ts';
 import type { PageServerLoad } from './$types';
 
 /** One lift's progress: records, the chart series, and every session (newest first). */

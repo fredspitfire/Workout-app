@@ -1,6 +1,6 @@
 <script lang="ts">
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	let { data } = $props();
 
@@ -90,7 +90,7 @@
 		{/each}
 		{#if data.hasMore}
 			<div class="more">
-				<a class="btn tonal" href="?n={data.n + 40}" data-sveltekit-noscroll data-sveltekit-replacestate>Show older days</a>
+				<a class="btn tonal" href="?n={data.n + 40}" data-sveltekit-reset="false" data-sveltekit-replacestate>Show older days</a>
 			</div>
 		{/if}
 	{/if}

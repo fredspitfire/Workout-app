@@ -7,7 +7,7 @@
  * whatever comes back, and fall back to deterministic logic when this returns null.
  */
 import Anthropic from '@anthropic-ai/sdk';
-import { env } from '$env/dynamic/private';
+import { ANTHROPIC_API_KEY } from '$app/env/private';
 
 /** Owner's choice (2026-11-27): Sonnet 5.5 — $2/$10 per MTok. */
 export const MODEL = 'claude-sonnet-5-5';
@@ -30,7 +30,7 @@ export interface AskOptions {
  * network/API error, refusal, truncated output). Never throws.
  */
 export async function askClaude(opts: AskOptions): Promise<string | null> {
-	const apiKey = env.ANTHROPIC_API_KEY;
+	const apiKey = ANTHROPIC_API_KEY;
 	if (!apiKey) return null;
 	const client = new Anthropic({ apiKey });
 	const content = typeof opts.user === 'string' ? opts.user : JSON.stringify(opts.user);

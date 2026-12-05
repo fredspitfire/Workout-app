@@ -1,9 +1,9 @@
 import { fail } from '@sveltejs/kit';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
-import { db, schema } from '$lib/server/db';
-import { loadDashboard, dashboardActions } from '$lib/server/views/dashboard';
-import { groupExercises, ungroup } from '$lib/server/plan/supersets';
-import { orderByGroup } from '$lib/supersets';
+import { db, schema } from '#lib/server/db/index.ts';
+import { loadDashboard, dashboardActions } from '#lib/server/views/dashboard.ts';
+import { groupExercises, ungroup } from '#lib/server/plan/supersets.ts';
+import { orderByGroup } from '#lib/supersets.ts';
 import type { PageServerLoad, Actions } from './$types';
 
 /**

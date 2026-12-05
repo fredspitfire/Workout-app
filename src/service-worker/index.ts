@@ -1,16 +1,16 @@
-/// <reference types="@sveltejs/kit" />
 /**
  * Offline-tolerance service worker (SvelteKit auto-registers this file in prod).
  * You'll usually have signal at home, so this is a resilience bonus, not a
  * design constraint: it precaches the app shell + static assets so logging keeps
  * working if the network blips. AI features still need the network.
  */
-/// <reference lib="webworker" />
-import { build, files, version } from '$service-worker';
+import { version } from '$app/env';
+import { immutable, assets } from '$app/manifest';
 
 const sw = self as unknown as ServiceWorkerGlobalScope;
 const CACHE = `coach-cache-${version}`;
-const ASSETS = [...build, ...files];
+// Manifest paths are relative to the base path, which this app doesn't use.
+const ASSETS = [...immutable, ...assets].map((f) => '/' + f.path.replace(/^\//, ''));
 
 sw.addEventListener('install', (event) => {
 	event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(ASSETS)).then(() => sw.skipWaiting()));

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import AppBar from '$lib/ui/AppBar.svelte';
-	import Icon from '$lib/ui/Icon.svelte';
+	import AppBar from '#lib/ui/AppBar.svelte';
+	import Icon from '#lib/ui/Icon.svelte';
 
 	const isServer = $derived(page.status >= 500);
 	const heading = $derived(page.status === 404 ? 'Page not found' : isServer ? 'Something broke' : 'That didn’t work');

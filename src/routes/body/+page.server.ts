@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
-import { db } from '$lib/server/db';
-import { localIso } from '$lib/engine/dates';
-import { bodySummary, logBodyStats, deleteBodyDay, parseBodyForm } from '$lib/server/body/stats';
+import { db } from '#lib/server/db/index.ts';
+import { localIso } from '#lib/engine/dates.ts';
+import { bodySummary, logBodyStats, deleteBodyDay, parseBodyForm } from '#lib/server/body/stats.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
