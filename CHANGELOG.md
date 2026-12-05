@@ -3,6 +3,11 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.19.1 — 2026-12-04
+
+- Security update: `ws` (pulled in by the database library) bumped past a
+  denial-of-service advisory. Nothing changes in the app.
+
 ## 1.19.0 — 2026-12-04
 
 - **Android app** (`android-shell/`): the coach in a real app. Inside it the
