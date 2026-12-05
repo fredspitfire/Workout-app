@@ -10,7 +10,15 @@
  * Either way it needs a tap first (browsers refuse without one), so call
  * `keepAwake()` from a tap handler; it's safe to call repeatedly.
  */
+import { Capacitor, registerPlugin } from '@capacitor/core';
 import { WEBM, MP4 } from './nosleepMedia';
+
+/**
+ * Inside the Android app (android-shell/), a native plugin sets the window's
+ * keep-screen-on flag: guaranteed, no tap or HTTPS needed.
+ */
+const Screen = registerPlugin<{ keepOn(): Promise<void>; allowOff(): Promise<void> }>('Screen');
+const inApp = () => Capacitor.isNativePlatform();
 
 let lock: WakeLockSentinel | null = null;
 let video: HTMLVideoElement | null = null;
@@ -42,7 +50,12 @@ function fallbackVideo(): HTMLVideoElement {
 export type AwakeMode = 'lock' | 'video' | 'none';
 
 async function acquire(): Promise<AwakeMode> {
-	if (!wanted || document.visibilityState !== 'visible') return 'none';
+	if (!wanted) return 'none';
+	if (inApp())
+		return Screen.keepOn()
+			.then(() => 'lock' as const)
+			.catch(() => 'none' as const);
+	if (document.visibilityState !== 'visible') return 'none';
 	if ('wakeLock' in navigator) {
 		if (lock && !lock.released) return 'lock';
 		try {
@@ -72,6 +85,7 @@ export function keepAwake(): Promise<AwakeMode> {
 export function letSleep(): void {
 	wanted = false;
 	document.removeEventListener('visibilitychange', onVisible);
+	if (inApp()) void Screen.allowOff().catch(() => {});
 	lock?.release().catch(() => {});
 	lock = null;
 	video?.pause();

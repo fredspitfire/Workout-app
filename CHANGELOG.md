@@ -3,6 +3,17 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.19.0 — 2026-12-04
+
+- **Android app** (`android-shell/`): the coach in a real app. Inside it the
+  screen always stays on during a workout, and the phone buzzes when a rest is
+  over, even when it's locked or you're in another app ("Rest over · Next:
+  Barbell Squat, set 2 of 3"). Coach updates still come through the add-on.
+- **Get the app from Setup**: once the APK is on the HA share, Setup shows a
+  "Download the app" button (served at `/android.apk`).
+- **Rest timer counts to the clock**, so it's right after the phone was locked.
+  In a browser, the page buzzes when the rest ends if it's on screen.
+
 ## 1.18.0 — 2026-12-04
 
 - **Sets as lines**, like JEFIT: every set is a row (set, lb, reps). Logged

@@ -1,0 +1,20 @@
+{
+  "appId": "app.trainingcoach.shell",
+  "appName": "Coach",
+  "webDir": "www",
+  "server": {
+    "url": "http://homeassistant.local:3000",
+    "cleartext": true,
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#000000"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_coach",
+      "iconColor": "#00D959"
+    }
+  }
+}

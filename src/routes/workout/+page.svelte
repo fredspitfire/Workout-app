@@ -9,6 +9,7 @@
 	import { loadBar, loadPin, parsePlates, fmtPlate } from '$lib/plates';
 	import { afterSet } from '$lib/supersets';
 	import { keepAwake, letSleep, type AwakeMode } from '$lib/ui/keepAwake';
+	import { restAlertIn, cancelRestAlert, inApp } from '$lib/ui/restAlert';
 	import type { SubmitFunction } from '@sveltejs/kit';
 
 	let finishSheet = $state<Sheet>();
@@ -105,7 +106,7 @@
 		if (warmDone[i][k]) {
 			navigator.vibrate?.(15);
 			const last = warmDone[i].every(Boolean);
-			startRest(last ? 90 : 60);
+			startRest(last ? 90 : 60, last ? `First work set: ${exercises[i].name}` : `Next warm-up: ${exercises[i].name}`);
 		} else skipRest();
 	}
 
@@ -167,22 +168,34 @@
 		inputReps = exercises[view].repMax;
 	}
 
-	// Rest timer (engine-prescribed seconds).
+	// Rest timer (engine-prescribed seconds). Counts to a clock time, so it's
+	// right after the phone was locked. In the Android app a scheduled alert
+	// buzzes at the end even when locked; in a browser the page buzzes if open.
 	let rest = $state(0);
+	let restEnd = 0;
 	let restTimer: ReturnType<typeof setInterval> | undefined;
-	function startRest(seconds: number) {
+	function startRest(seconds: number, next = '') {
 		clearInterval(restTimer);
+		restEnd = Date.now() + seconds * 1000;
 		rest = seconds;
+		void restAlertIn(seconds, next || 'Time for the next set');
 		restTimer = setInterval(() => {
-			rest = Math.max(0, rest - 1);
-			if (rest === 0) clearInterval(restTimer);
-		}, 1000);
+			rest = Math.max(0, Math.round((restEnd - Date.now()) / 1000));
+			if (rest === 0) {
+				clearInterval(restTimer);
+				if (!inApp() && document.visibilityState === 'visible') navigator.vibrate?.([200, 100, 200]);
+			}
+		}, 250);
 	}
 	function skipRest() {
 		clearInterval(restTimer);
 		rest = 0;
+		void cancelRestAlert();
 	}
-	onDestroy(() => clearInterval(restTimer));
+	onDestroy(() => {
+		clearInterval(restTimer);
+		void cancelRestAlert();
+	});
 	const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 	// Previous-sessions history for the current exercise.
@@ -267,7 +280,9 @@
 		// after the round; otherwise rest, and move on once this one is done.
 		const { go, rest } = afterSet(groups, log.map((l) => l.complete), i);
 		const g = groups[i];
-		if (rest) startRest(g !== null ? roundRest(g) : (ex.restSeconds ?? 120));
+		const nx = go ?? i;
+		const nextText = log[nx].complete ? '' : `${exercises[nx].name}, set ${log[nx].done.length + 1} of ${totalSets[nx]}`;
+		if (rest) startRest(g !== null ? roundRest(g) : (ex.restSeconds ?? 120), nextText && `Next: ${nextText}`);
 		else skipRest();
 		if (go !== null) setTimeout(() => goTo(go), rest ? 350 : 250);
 	}

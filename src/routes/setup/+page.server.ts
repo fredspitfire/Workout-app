@@ -1,4 +1,5 @@
 import { redirect, fail } from '@sveltejs/kit';
+import { androidApkPath } from '$lib/server/androidApp';
 import { PLATE_SIZES } from '$lib/plates';
 import { eq, type InferSelectModel } from 'drizzle-orm';
 import { db, schema } from '$lib/server/db';
@@ -62,7 +63,7 @@ export const load: PageServerLoad = async () => {
 	const blockedSet = await blockedIds(db);
 	const blocked = all.filter((e) => blockedSet.has(e.id)).sort((a, b) => a.name.localeCompare(b.name));
 	const library = [...new Set(all.map((e) => e.name.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-	return { profile: profile ?? null, commitments, equipment, ha, calendars, notifyTargets, haError, busyCalendars, wahoo, blocked, library };
+	return { profile: profile ?? null, commitments, equipment, ha, calendars, notifyTargets, haError, busyCalendars, wahoo, blocked, library, androidApp: androidApkPath() !== null };
 };
 
 const hmToMin = (v: FormDataEntryValue | null, fallback: number): number => {

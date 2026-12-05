@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coach</title>
+<style>
+	html, body { margin: 0; height: 100%; background: #000; color: #f5f5f7; font: 17px/1.45 system-ui, sans-serif; }
+	main { min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 32px 24px; box-sizing: border-box; max-width: 480px; margin: 0 auto; }
+	h1 { font-size: 28px; line-height: 1.15; margin: 0; }
+	p { margin: 0; color: #86868b; }
+	button { margin-top: 8px; min-height: 56px; border: 0; border-radius: 28px; background: #f5f5f7; color: #000; font: 600 17px system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<main>
+	<h1>Can’t reach the coach</h1>
+	<p>The app talks to Home Assistant at home. Check that the phone is on the home Wi-Fi and that the Training Coach add-on is running.</p>
+	<button type="button" onclick="location.replace('http://homeassistant.local:3000/')">Try again</button>
+</main>
+</body>
+</html>

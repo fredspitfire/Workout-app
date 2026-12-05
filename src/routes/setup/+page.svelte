@@ -268,6 +268,17 @@
 		<p class="body-s variant">Mid-workout, the Swap button can add one too.</p>
 	</div>
 
+	{#if data.androidApp}
+		<h2 class="section-title">Android app</h2>
+		<div class="pad stack">
+			<p class="body-m variant">
+				The coach as an app: the screen stays on during workouts and your phone buzzes when a rest is over, even when it’s
+				locked. Open this page on the phone, download, and allow the install when Android asks.
+			</p>
+			<a class="btn tonal with-icon fit" href="/android.apk" download><Icon name="open" size={20} />Download the app</a>
+		</div>
+	{/if}
+
 	<h2 class="section-title">Wahoo rides</h2>
 	<div class="pad stack">
 		{#if !data.wahoo.configured}

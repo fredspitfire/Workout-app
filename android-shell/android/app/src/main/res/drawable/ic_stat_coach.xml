@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon for the rest alert: the app's barbell, white on transparent. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="512" android:viewportHeight="512">
+    <group android:scaleX="1.25" android:scaleY="1.25" android:pivotX="256" android:pivotY="275">
+        <path android:pathData="M156,256 L356,256" android:strokeWidth="30" android:strokeLineCap="round" android:strokeColor="#ffffff"/>
+        <path android:pathData="M150,206 L150,306 M362,206 L362,306" android:strokeWidth="40" android:strokeLineCap="round" android:strokeColor="#ffffff"/>
+        <path android:pathData="M110,226 L110,286 M402,226 L402,286" android:strokeWidth="34" android:strokeLineCap="round" android:strokeColor="#ffffff"/>
+        <path android:pathData="M196,352 L256,296 L316,352" android:strokeWidth="30" android:strokeLineCap="round" android:strokeLineJoin="round" android:strokeColor="#ffffff"/>
+    </group>
+</vector>
