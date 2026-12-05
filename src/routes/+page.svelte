@@ -144,7 +144,7 @@
 									{ex.sets} × {ex.repMin}–{ex.repMax}
 								</span>
 							</span>
-							<span class="li-trail num weight">{ex.topWeight}<small> lb</small></span>
+							<span class="li-trail num weight">{#if ex.topWeight > 0}{ex.topWeight}<small> lb</small>{:else}<small>BW</small>{/if}</span>
 						</li>
 					{/each}
 				</ul>

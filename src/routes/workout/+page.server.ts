@@ -6,7 +6,7 @@ import { topAchieved, adjustLiftSession, liftVerdict, carryResult, estimateOn, u
 import { estimateBefore } from '$lib/server/plan/estimates';
 import { loadSetRows, liftForId } from '$lib/server/progress/data';
 import { loadContext } from '$lib/server/plan/generatePlan';
-import { alternativesFor, swapPlanned, blockedIds, setBlocked, replaceBlocked, addPreferred } from '$lib/server/plan/library';
+import { alternativesFor, swapPlanned, blockedIds, setBlocked, replaceBlocked, addPreferred, refreshRepsOnly } from '$lib/server/plan/library';
 import { imageId } from '$lib/server/exerciseImages';
 import { orderByGroup } from '$lib/supersets';
 import { summarizeLifts, bestsOf, type Bests } from '$lib/progress';
@@ -162,6 +162,8 @@ export const actions: Actions = {
 				exerciseId: ex.id,
 				name: ex.name,
 				topWeight: res.topWeight,
+				repMin: res.repMin,
+				repMax: res.repMax,
 				increment: ex.defaultIncrement,
 				equipmentType: ex.equipmentType,
 				isCompound: ex.isCompound,
@@ -298,6 +300,8 @@ export const actions: Actions = {
 							.where(eq(schema.exerciseState.id, existing.id));
 				}
 			}
+			// Reps-only lifts later this week build on today's reps.
+			await refreshRepsOnly(db);
 			// If that was the last session of the week, advance the block (progress the
 			// weights; the engine extends the phase instead if sessions were missed).
 			const [sess] = await db

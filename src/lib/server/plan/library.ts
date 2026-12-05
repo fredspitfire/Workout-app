@@ -14,8 +14,8 @@
 import type { LibSQLDatabase } from 'drizzle-orm/libsql';
 import { and, eq, inArray, ne } from 'drizzle-orm';
 import * as schema from '../db/schema.ts';
-import { loadContext, workingWeight, PREFERRED_KEY, type ExCtx } from './generatePlan.ts';
-import type { Phase } from '../../engine/index.ts';
+import { loadContext, workingWeight, rangeFor, slotRange, PREFERRED_KEY, type ExCtx } from './generatePlan.ts';
+import { isRepsOnly, type Goal, type Phase } from '../../engine/index.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 
@@ -152,8 +152,18 @@ async function rowContext(db: DB, row: PlannedRow) {
 	return { session: s, exercise: ex };
 }
 
-/** Swap one planned exercise. Returns the new weight, or null when not allowed. */
-export async function swapPlanned(db: DB, plannedId: number, newId: number, ctx?: ExCtx[]): Promise<{ topWeight: number } | null> {
+async function goalOf(db: DB): Promise<Goal> {
+	const [p] = await db.select({ goal: schema.profile.currentGoal }).from(schema.profile).where(eq(schema.profile.id, 1));
+	return (p?.goal ?? 'hockey') as Goal;
+}
+
+/** Swap one planned exercise. Returns the new weight and reps, or null when not allowed. */
+export async function swapPlanned(
+	db: DB,
+	plannedId: number,
+	newId: number,
+	ctx?: ExCtx[]
+): Promise<{ topWeight: number; repMin: number; repMax: number } | null> {
 	const [row] = await db.select().from(schema.plannedExercises).where(eq(schema.plannedExercises.id, plannedId));
 	if (!row) return null;
 	const { session } = await rowContext(db, row);
@@ -161,9 +171,23 @@ export async function swapPlanned(db: DB, plannedId: number, newId: number, ctx?
 	const all = ctx ?? (await loadContext(db, session.date));
 	const next = all.find((e) => e.id === newId);
 	if (!next) return null; // unknown, not your equipment, or on the can't-do list
-	const topWeight = workingWeight(next, next.compound ? 'compound' : 'accessory', session.phase as Phase, session.blockId, row.repMax);
-	await db.update(schema.plannedExercises).set({ exerciseId: next.id, topWeight }).where(eq(schema.plannedExercises.id, plannedId));
-	return { topWeight };
+	const role = next.compound ? 'compound' : 'accessory';
+	const phase = session.phase as Phase;
+	// Reps: a reps-only lift aims past its last time; swapping back to a loaded
+	// lift restores the slot's usual range; otherwise the row's range stays.
+	const [old] = await db.select().from(schema.exercises).where(eq(schema.exercises.id, row.exerciseId));
+	const wasRepsOnly = old ? isRepsOnly({ equipmentType: old.equipmentType, increment: old.defaultIncrement }) : false;
+	const reps = next.repsOnly
+		? rangeFor(next, role, slotRange(await goalOf(db), phase, role), phase)
+		: wasRepsOnly
+			? slotRange(await goalOf(db), phase, role)
+			: { min: row.repMin, max: row.repMax };
+	const topWeight = workingWeight(next, role, phase, session.blockId, reps.max);
+	await db
+		.update(schema.plannedExercises)
+		.set({ exerciseId: next.id, topWeight, repMin: reps.min, repMax: reps.max })
+		.where(eq(schema.plannedExercises.id, plannedId));
+	return { topWeight, repMin: reps.min, repMax: reps.max };
 }
 
 /**
@@ -229,9 +253,53 @@ export async function flattenRamps(db: DB): Promise<number> {
 	return todo.length;
 }
 
+/**
+ * Reps-only lifts (bodyweight, nothing to add) in sessions not done yet: no
+ * weight, and the rep target from the last time you did them. Run at boot and
+ * after each workout, so a second pull-up day in the week builds on the first.
+ */
+export async function refreshRepsOnly(db: DB): Promise<number> {
+	const [block] = await db.select().from(schema.blocks).where(eq(schema.blocks.status, 'active'));
+	if (!block) return 0;
+	const rows = await db
+		.select({
+			id: schema.plannedExercises.id,
+			exerciseId: schema.plannedExercises.exerciseId,
+			topWeight: schema.plannedExercises.topWeight,
+			repMin: schema.plannedExercises.repMin,
+			repMax: schema.plannedExercises.repMax,
+			equipmentType: schema.exercises.equipmentType,
+			increment: schema.exercises.defaultIncrement,
+			compound: schema.exercises.isCompound,
+			phase: schema.plannedSessions.phase,
+			status: schema.plannedSessions.status
+		})
+		.from(schema.plannedExercises)
+		.innerJoin(schema.plannedSessions, eq(schema.plannedSessions.id, schema.plannedExercises.sessionId))
+		.innerJoin(schema.exercises, eq(schema.exercises.id, schema.plannedExercises.exerciseId))
+		.where(and(eq(schema.plannedSessions.blockId, block.id), eq(schema.plannedSessions.status, 'planned')));
+	const todo = rows.filter((r) => isRepsOnly(r));
+	if (!todo.length) return 0;
+	const ctx = new Map((await loadContext(db)).map((e) => [e.id, e]));
+	const goal = await goalOf(db);
+	let changed = 0;
+	for (const r of todo) {
+		const role = r.compound ? 'compound' : 'accessory';
+		const phase = r.phase as Phase;
+		const e = ctx.get(r.exerciseId);
+		const reps = e ? rangeFor(e, role, slotRange(goal, phase, role), phase) : { min: r.repMin, max: r.repMax };
+		if (r.topWeight === 0 && reps.min === r.repMin && reps.max === r.repMax) continue;
+		await db.update(schema.plannedExercises).set({ topWeight: 0, repMin: reps.min, repMax: reps.max }).where(eq(schema.plannedExercises.id, r.id));
+		changed++;
+	}
+	if (changed) console.log(`[library] ${changed} reps-only lifts set to reps, no weight`);
+	return changed;
+}
+
 /** Boot-time tidy-up, in order. */
 export async function tidyLibrary(db: DB): Promise<void> {
 	await classifyLifts(db);
 	await flattenRamps(db);
 	await replaceBlocked(db);
+	await refreshRepsOnly(db);
 }

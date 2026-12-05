@@ -39,7 +39,7 @@ import { selectExercises, type DayPlan } from '../ai/selectExercises.ts';
 import { rememberedGroups } from './supersets.ts';
 import { assignGroups } from '../../supersets.ts';
 import { loadEstimates } from './estimates.ts';
-import { estimateOn, loadPct, daysBetween } from '../../engine/index.ts';
+import { estimateOn, loadPct, daysBetween, isRepsOnly, repsOnlyRange } from '../../engine/index.ts';
 
 type DB = LibSQLDatabase<typeof schema>;
 type Profile = typeof schema.profile.$inferSelect;
@@ -95,6 +95,21 @@ export interface ExCtx {
 	estimate?: number;
 	/** Last workout of this lift (flat sets) and the block it was in. */
 	last?: { weight: number; verdict: 'progress' | 'hold' | 'stall' | 'regress'; blockId: number | null };
+	/** Bodyweight with no load to add (pull-ups, knee raises): reps only, no weight. */
+	repsOnly?: boolean;
+	/** Reps-only lifts: the reps of each set last time. */
+	lastReps?: number[];
+}
+
+/** A slot's usual rep range for the goal and phase (accessories sit higher). */
+export function slotRange(goal: Goal, phase: Phase, role: 'compound' | 'accessory') {
+	const r = GOALS[goal].repRange[phase];
+	return role === 'compound' ? r : { min: Math.max(8, r.min + 3), max: Math.max(12, r.max + 4) };
+}
+
+/** The rep range to plan: the slot's, or for a reps-only lift, one past last time. */
+export function rangeFor(e: ExCtx, role: 'compound' | 'accessory', base: { min: number; max: number }, phase: Phase) {
+	return e.repsOnly ? repsOnlyRange(e.lastReps, base, role, phase) : base;
 }
 
 /**
@@ -106,6 +121,7 @@ export interface ExCtx {
  * Deload weeks just follow the schedule.
  */
 export function workingWeight(e: ExCtx, role: 'compound' | 'accessory', phase: Phase, blockId: number, repMax: number): number {
+	if (e.repsOnly) return 0;
 	const inc = e.increment || 5;
 	const fallback = e.top ?? (role === 'compound' ? DEFAULT_TOP : DEFAULT_ACC)[e.equipmentType] ?? (role === 'compound' ? 45 : 25);
 	const scheduled = e.estimate
@@ -148,6 +164,22 @@ export async function loadContext(db: DB, asOf: string = localIso()): Promise<Ex
 		.groupBy(schema.loggedSets.exerciseId);
 	const loggedById = new Map(hist.map((h) => [h.id, Number(h.n)]));
 
+	// Reps-only lifts: the reps of their last session.
+	const repsOnlyIds = exs.filter((e) => isRepsOnly({ equipmentType: e.equipmentType, increment: e.defaultIncrement }) && loggedById.has(e.id)).map((e) => e.id);
+	const lastReps = new Map<number, number[]>();
+	if (repsOnlyIds.length) {
+		const rows = await db
+			.select({ id: schema.loggedSets.exerciseId, date: schema.loggedSets.date, reps: schema.loggedSets.reps })
+			.from(schema.loggedSets)
+			.where(inArray(schema.loggedSets.exerciseId, repsOnlyIds))
+			.orderBy(desc(schema.loggedSets.date), schema.loggedSets.setIndex);
+		const lastDate = new Map<number, string>();
+		for (const r of rows) {
+			if (!lastDate.has(r.id)) lastDate.set(r.id, r.date);
+			if (lastDate.get(r.id) === r.date && r.date <= asOf) lastReps.set(r.id, [...(lastReps.get(r.id) ?? []), r.reps]);
+		}
+	}
+
 	const available = new Set<string>(
 		(await db.select().from(schema.equipment)).filter((e) => e.available).map((e) => e.type)
 	);
@@ -170,7 +202,9 @@ export async function loadContext(db: DB, asOf: string = localIso()): Promise<Ex
 			last: lastById.get(e.id),
 			hasHistory: loggedById.has(e.id),
 			logged: loggedById.get(e.id) ?? 0,
-			preferred: preferred.has(e.id)
+			preferred: preferred.has(e.id),
+			repsOnly: isRepsOnly({ equipmentType: e.equipmentType, increment: e.defaultIncrement }),
+			lastReps: lastReps.get(e.id)
 		}));
 }
 
@@ -652,6 +686,22 @@ function buildPrescription(
 ) {
 	const accRepMax = Math.max(12, range.max + 4);
 	const topWeight = workingWeight(chosen, role, phase, blockId, role === 'compound' ? range.max : accRepMax);
+	if (chosen.repsOnly) {
+		const base = role === 'compound' ? range : { min: Math.max(8, range.min + 3), max: accRepMax };
+		const r = rangeFor(chosen, role, base, phase);
+		return {
+			sessionId,
+			exerciseId: chosen.id,
+			orderIndex,
+			prescriptionType: 'straight' as const,
+			topWeight,
+			repMin: r.min,
+			repMax: r.max,
+			sets: role === 'compound' ? Math.min(setCount, phase === 'deload' ? 2 : 3) : phase === 'deload' ? 2 : 3,
+			perSetIncrement: null,
+			restSeconds: restSeconds({ compound: role === 'compound', repMax: r.max, phase })
+		};
+	}
 	if (role === 'compound') {
 		return {
 			sessionId,

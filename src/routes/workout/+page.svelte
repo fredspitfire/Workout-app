@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import { enhance } from '$app/forms';
-	import { intraSessionAdjust, planWarmups, BARBELL_LB } from '$lib/engine';
+	import { intraSessionAdjust, planWarmups, isRepsOnly, BARBELL_LB } from '$lib/engine';
 	import AppBar from '$lib/ui/AppBar.svelte';
 	import Icon from '$lib/ui/Icon.svelte';
 	import Sheet from '$lib/ui/Sheet.svelte';
 	import { beats, addToBests, e1rm, fmtLb, type PrKind, fmt1rm } from '$lib/progress';
 	import { loadBar, loadPin, parsePlates, fmtPlate } from '$lib/plates';
 	import { afterSet } from '$lib/supersets';
-	import { keepAwake, letSleep } from '$lib/ui/keepAwake';
+	import { keepAwake, letSleep, type AwakeMode } from '$lib/ui/keepAwake';
 	import type { SubmitFunction } from '@sveltejs/kit';
 
 	let finishSheet = $state<Sheet>();
@@ -26,8 +26,9 @@
 	const totalSets = $derived(exercises.map((ex) => ex.sets));
 
 	// Keep the screen on while the workout is open (needs a first tap).
+	let awake = $state<AwakeMode | null>(null);
 	onMount(() => {
-		const wake = () => keepAwake();
+		const wake = () => keepAwake().then((m) => (awake = m));
 		window.addEventListener('pointerdown', wake, { once: true });
 		return () => {
 			window.removeEventListener('pointerdown', wake);
@@ -71,17 +72,18 @@
 				return;
 			}
 			const w = result.data.swapped as {
-				exerciseId: number; name: string; topWeight: number; increment: number; equipmentType: string; isCompound: boolean;
+				exerciseId: number; name: string; topWeight: number; repMin: number; repMax: number; increment: number; equipmentType: string; isCompound: boolean;
 				image: string | null; history: (typeof data.history)[number]; bests: (typeof data.bests)[number]; swaps: (typeof data.swaps)[number];
 			};
 			history[w.exerciseId] = w.history;
 			bests[w.exerciseId] = w.bests;
 			images[w.exerciseId] = w.image;
 			swaps[w.exerciseId] = w.swaps;
-			exercises[i] = { ...exercises[i], exerciseId: w.exerciseId, name: w.name, topWeight: w.topWeight, increment: w.increment, equipmentType: w.equipmentType, isCompound: w.isCompound };
+			exercises[i] = { ...exercises[i], exerciseId: w.exerciseId, name: w.name, topWeight: w.topWeight, repMin: w.repMin, repMax: w.repMax, increment: w.increment, equipmentType: w.equipmentType, isCompound: w.isCompound };
 			log[i] = { done: [], complete: false, straightWeight: w.topWeight, prMsg: '' };
 			warmDone[i] = warmups[i].map(() => false);
 			inputWeight = w.topWeight;
+			inputReps = w.repMax;
 			swapSheet?.close();
 		};
 	};
@@ -140,12 +142,30 @@
 
 	let inputWeight = $state(n ? suggestedWeight(0) : 0); // real values in the server render too (no "0" flash)
 	let inputReps = $state(n ? exercises[0].repMax : 0);
+	// The set being edited: null = the next set to log; a number = a logged set
+	// tapped to fix it.
+	let sel = $state<number | null>(null);
 	$effect(() => {
 		const i = view;
-		log[i].done.length; // re-run after each logged set
+		log[i].done.length; // re-run after each logged or deleted set
+		sel = null;
 		inputWeight = suggestedWeight(i);
 		inputReps = exercises[i].repMax;
 	});
+	function selectSet(k: number) {
+		const d = log[view].done;
+		if (k < d.length) {
+			if (sel === k) return cancelEdit();
+			sel = k;
+			inputWeight = d[k].weight;
+			inputReps = d[k].reps;
+		} else cancelEdit();
+	}
+	function cancelEdit() {
+		sel = null;
+		inputWeight = suggestedWeight(view);
+		inputReps = exercises[view].repMax;
+	}
 
 	// Rest timer (engine-prescribed seconds).
 	let rest = $state(0);
@@ -171,36 +191,78 @@
 		return new Date(date + 'T00:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 	}
 	const histCompact = (sets: { weight: number; reps: number }[]) =>
-		sets.map((s) => `${s.weight}×${s.reps}`).join(', ');
+		sets.map((s) => (s.weight > 0 ? `${s.weight}×${s.reps}` : `${s.reps}`)).join(', ');
+	// Bodyweight with nothing to add (pull-ups): reps only, no weight.
+	const repsOnly = (e: { equipmentType: string; increment: number | null }) => isRepsOnly(e);
+
+	/**
+	 * Re-score one exercise's logged sets: PR badges against all-time bests
+	 * before today plus the earlier sets today, the latest record in words, and
+	 * the weight for the sets still to do (a set below the range eases it down).
+	 * Run after every log, fix or delete.
+	 */
+	function rescore(i: number) {
+		const ex = exercises[i];
+		const base = bests[ex.exerciseId];
+		let before = base;
+		let msg = '';
+		let weight = ex.topWeight;
+		const done = log[i].done.map((s, k, all) => {
+			const pr = before ? beats(before, s) : [];
+			if (pr.length && before) {
+				const b = before;
+				msg = pr
+					.map((kind) =>
+						kind === 'e1rm'
+							? `est. 1RM ${fmt1rm(e1rm(s.weight, s.reps))} lb, was ${fmt1rm(b.e1rm)}`
+							: kind === 'weight'
+								? `heaviest ${fmtLb(s.weight)} lb, was ${fmtLb(b.weight)}`
+								: `${s.reps} reps, was ${b.reps}`
+					)
+					.join(' · ');
+			}
+			before = before ? addToBests(before, s) : before;
+			if (!repsOnly(ex)) {
+				const adj = intraSessionAdjust(weight, all.slice(0, k + 1), { min: ex.repMin, max: ex.repMax }, { increment: ex.increment, stallLimit: 2 });
+				if (adj !== null) weight = adj;
+			}
+			return { ...s, pr };
+		});
+		log[i].done = done;
+		log[i].prMsg = msg;
+		log[i].straightWeight = weight;
+		log[i].complete = done.length >= totalSets[i];
+	}
+
+	function saveEdit() {
+		const i = view;
+		const k = sel;
+		const w = repsOnly(exercises[i]) ? 0 : Number(inputWeight);
+		const r = Number(inputReps);
+		if (k === null || !Number.isFinite(w) || !Number.isFinite(r) || r < 0) return;
+		log[i].done[k] = { weight: w, reps: r };
+		rescore(i);
+		navigator.vibrate?.(25);
+		cancelEdit();
+	}
+	function deleteSet() {
+		const i = view;
+		if (sel === null) return;
+		log[i].done = log[i].done.filter((_, k) => k !== sel);
+		rescore(i);
+	}
 
 	function logSet() {
 		const i = view;
 		const ex = exercises[i];
-		const w = Number(inputWeight);
+		const w = repsOnly(ex) ? 0 : Number(inputWeight);
 		const r = Number(inputReps);
 		if (!Number.isFinite(w) || !Number.isFinite(r) || r < 0) return;
 
-		// Live PR check: all-time bests before today, plus the sets already done today.
-		const base = bests[ex.exerciseId];
-		const before = base ? log[i].done.reduce(addToBests, base) : null;
-		const pr = beats(before, { weight: w, reps: r });
-		log[i].done = [...log[i].done, { weight: w, reps: r, pr }];
-		if (pr.length && before) {
-			log[i].prMsg = pr
-				.map((k) =>
-					k === 'e1rm'
-						? `est. 1RM ${fmt1rm(e1rm(w, r))} lb, was ${fmt1rm(before.e1rm)}`
-						: k === 'weight'
-							? `heaviest ${fmtLb(w)} lb, was ${fmtLb(before.weight)}`
-							: `${r} reps, was ${before.reps}`
-				)
-				.join(' · ');
-			navigator.vibrate?.([30, 60, 30]);
-		} else navigator.vibrate?.(25); // haptic tick, like a native stepper
-		// A set below the range eases the rest down; otherwise the weight stays put.
-		const adj = intraSessionAdjust(log[i].straightWeight, log[i].done, { min: ex.repMin, max: ex.repMax }, { increment: ex.increment, stallLimit: 2 });
-		if (adj !== null) log[i].straightWeight = adj;
-		if (log[i].done.length >= totalSets[i]) log[i].complete = true;
+		log[i].done = [...log[i].done, { weight: w, reps: r }];
+		rescore(i);
+		if (log[i].done.at(-1)?.pr?.length) navigator.vibrate?.([30, 60, 30]);
+		else navigator.vibrate?.(25); // haptic tick, like a native stepper
 		// Where next: in a superset, straight on to the next exercise and rest
 		// after the round; otherwise rest, and move on once this one is done.
 		const { go, rest } = afterSet(groups, log.map((l) => l.complete), i);
@@ -247,8 +309,14 @@
 	// Barbell: plates on each side. Cable (plate-loaded): every plate on the one pin.
 	const onPin = $derived(ex.equipmentType === 'cable');
 	const base = $derived(onPin ? 0 : barWeight);
+	const noWeight = $derived(repsOnly(ex));
+	// The set lines: logged sets, the next one (live from the steppers), then
+	// the rest as planned.
+	const rowCount = $derived(Math.max(totalSets[view], st.done.length));
 	const loading = $derived(
-		ex.equipmentType === 'barbell'
+		noWeight
+			? null
+			: ex.equipmentType === 'barbell'
 			? loadBar(Number(inputWeight), barWeight, plates)
 			: onPin && Number(inputWeight) > 0
 				? loadPin(Number(inputWeight), plates)
@@ -262,7 +330,7 @@
 
 <svelte:head><title>{data.session.template ?? 'Workout'} · Coach</title></svelte:head>
 
-<AppBar title={data.session.template ?? 'Workout'} subtitle="Exercise {view + 1} of {n}" nav="/" navIcon="close" navLabel="Close workout" />
+<AppBar title={data.session.template ?? 'Workout'} subtitle="Exercise {view + 1} of {n}{awake === 'lock' ? ' · screen stays on' : ''}" nav="/" navIcon="close" navLabel="Close workout" />
 
 <main>
 	<div class="progress" role="tablist" aria-label="Exercises">
@@ -327,19 +395,41 @@
 			</div>
 		{/if}
 
-		{#if st.done.length > 0}
-			<div class="logged">
-				{#each st.done as s, k}
-					<span class="setchip num" class:miss={s.reps < ex.repMin}><span class="label-m">{k + 1}</span>{s.weight} × {s.reps}{#if s.pr?.length}<span class="prtag">PR</span>{/if}</span>
-				{/each}
-			</div>
-			{#if st.prMsg}
-				<p class="prnote body-m num" role="status"><Icon name="trophy" size={20} /><span><strong>New record</strong> · {st.prMsg}</span></p>
-			{/if}
+		<div class="sets" class:bw={noWeight} role="list" aria-label="Sets">
+			<div class="sethead label-m" aria-hidden="true"><span>Set</span>{#if !noWeight}<span>lb</span>{/if}<span>Reps</span><span></span></div>
+			{#each { length: rowCount } as _, k}
+				{@const s = st.done[k]}
+				{@const current = !s && k === st.done.length && !st.complete && sel === null}
+				{@const live = current || sel === k}
+				<button
+					type="button"
+					role="listitem"
+					class="setrow num"
+					class:done={!!s}
+					class:current
+					class:editing={sel === k}
+					class:miss={s && s.reps < ex.repMin}
+					aria-label={s ? `Set ${k + 1}: ${noWeight ? '' : `${s.weight} lb, `}${s.reps} reps. Tap to change.` : `Set ${k + 1}`}
+					onclick={() => selectSet(k)}
+				>
+					<span class="setno">{k + 1}</span>
+					{#if !noWeight}
+						<span class="setval">{live ? fmtLb(Number(inputWeight)) : s ? fmtLb(s.weight) : fmtLb(st.straightWeight)}</span>
+					{/if}
+					<span class="setval">{live ? inputReps : s ? s.reps : ex.repMax}{#if s?.pr?.length}<span class="prtag">PR</span>{/if}</span>
+					<span class="setmark">
+						{#if sel === k}<Icon name="edit" size={18} />{:else if s}<Icon name="check" size={18} />{/if}
+					</span>
+				</button>
+			{/each}
+		</div>
+		{#if st.prMsg}
+			<p class="prnote body-m num" role="status"><Icon name="trophy" size={20} /><span><strong>New record</strong> · {st.prMsg}</span></p>
 		{/if}
 
-		{#if !st.complete}
+		{#if !st.complete || sel !== null}
 			<div class="entry">
+				{#if !noWeight}
 				<div class="stepper">
 					<span class="lbl label-l">Weight <span class="variant">lb</span></span>
 					<div class="row">
@@ -367,6 +457,7 @@
 						</div>
 					{/if}
 				</div>
+				{/if}
 				<div class="stepper">
 					<span class="lbl label-l">Reps <span class="variant">target {ex.repMax}</span></span>
 					<div class="row">
@@ -375,8 +466,22 @@
 						<button type="button" class="round" aria-label="One more rep" onclick={() => adjustReps(1)}><Icon name="add" size={28} /></button>
 					</div>
 				</div>
-				<button type="button" class="btn filled large block logbtn" onclick={logSet}><Icon name="check" />Log set {st.done.length + 1} of {totalSets[view]}</button>
-				<p class="body-s variant center">Same weight every set. Hit {ex.repMax} on all {totalSets[view]} and it goes up next time.</p>
+				{#if sel !== null}
+					<button type="button" class="btn filled large block logbtn" onclick={saveEdit}><Icon name="check" />Save set {sel + 1}</button>
+					<div class="editacts">
+						<button type="button" class="btn text with-icon" onclick={deleteSet}><Icon name="delete" size={18} />Delete set</button>
+						<button type="button" class="btn text" onclick={cancelEdit}>Cancel</button>
+					</div>
+				{:else}
+					<button type="button" class="btn filled large block logbtn" onclick={logSet}><Icon name="check" />Log set {st.done.length + 1} of {totalSets[view]}</button>
+					<p class="body-s variant center">
+						{#if noWeight}
+							Bodyweight, reps only. Get {ex.repMax} on all {totalSets[view]} sets and the target goes up a rep next time.
+						{:else}
+							Same weight every set. Hit {ex.repMax} on all {totalSets[view]} and it goes up next time.
+						{/if}
+					</p>
+				{/if}
 			</div>
 		{:else}
 			<p class="donenote title-m"><Icon name="check_circle" />Done. Swipe for the next exercise.</p>
@@ -711,40 +816,108 @@
 		min-height: 40px;
 		font-size: 15px;
 	}
-	.logged {
+	.sets {
+		--cols: 44px 1fr 1fr 36px;
 		display: flex;
-		flex-wrap: wrap;
-		gap: 8px;
+		flex-direction: column;
+		gap: 4px;
 		margin-top: 16px;
 	}
-	.setchip {
-		display: inline-flex;
+	.sets.bw {
+		--cols: 44px 1fr 36px;
+	}
+	.sethead,
+	.setrow {
+		display: grid;
+		grid-template-columns: var(--cols);
 		align-items: center;
-		gap: 8px;
-		min-height: 36px;
-		padding: 0 12px 0 6px;
-		border-radius: var(--shape-full);
+		text-align: center;
+	}
+	.sethead {
+		padding: 0 4px 2px;
+		color: var(--c-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.setrow {
+		min-height: 52px;
+		padding: 0 4px;
+		border: none;
+		border-radius: var(--shape-md, 12px);
+		background: transparent;
+		color: var(--c-muted-2);
+		font: inherit;
+		cursor: pointer;
+		transition: background-color 0.15s;
+	}
+	.setrow + .setrow {
+		box-shadow: inset 0 1px 0 var(--c-line);
+	}
+	.setrow.done {
+		color: var(--c-ink);
+	}
+	.setrow.current,
+	.setrow.editing {
 		background: var(--c-control);
 		color: var(--c-ink);
-		font-size: 16px;
-		font-weight: 600;
+		box-shadow: none;
 	}
-	.setchip .label-m {
+	.setrow.current + .setrow,
+	.setrow.editing + .setrow {
+		box-shadow: none;
+	}
+	.setrow.editing {
+		outline: 2px solid var(--c-ink);
+		outline-offset: -2px;
+	}
+	.setno {
+		justify-self: center;
 		display: grid;
 		place-items: center;
-		width: 24px;
-		height: 24px;
+		width: 28px;
+		height: 28px;
 		border-radius: var(--shape-full);
+		font-size: 14px;
+		font-weight: 600;
+		background: var(--c-control);
+		color: var(--c-ink-2);
+	}
+	.setrow.current .setno,
+	.setrow.editing .setno {
+		background: var(--c-ink);
+		color: var(--c-bg);
+	}
+	.setrow.done .setno {
 		background: var(--c-metric);
 		color: var(--c-bg);
 	}
-	.setchip.miss {
-		border-color: var(--c-alert);
+	.setrow.miss .setno {
+		background: var(--c-alert);
+	}
+	.setrow.miss .setval {
 		color: var(--c-alert);
 	}
-	.setchip.miss .label-m {
-		background: var(--c-alert);
-		color: var(--c-bg);
+	.setval {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		font-size: 22px;
+		line-height: 28px;
+		font-weight: 600;
+	}
+	.setmark {
+		display: grid;
+		place-items: center;
+		color: var(--c-metric);
+	}
+	.setrow.editing .setmark {
+		color: var(--c-ink);
+	}
+	.editacts {
+		display: flex;
+		justify-content: space-between;
+		margin-top: -8px;
 	}
 	.entry {
 		margin-top: 20px;

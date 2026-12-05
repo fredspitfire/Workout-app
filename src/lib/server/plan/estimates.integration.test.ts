@@ -76,3 +76,23 @@ describe('auto split', () => {
 		expect(ph.targetSessions).toBe(3);
 	});
 });
+
+describe('reps-only lifts', () => {
+	it('plans pull-ups with no weight, one rep past last time, and keeps up mid-week', async () => {
+		const { refreshRepsOnly } = await import('./library.ts');
+		await db.insert(schema.exercises).values({ name: 'Pull Ups', primaryMuscle: 'back', equipmentType: 'bodyweight', isCompound: true, defaultIncrement: 0, substitutionGroup: 'vert_pull' });
+		const pull = await idOf('Pull Ups');
+		await db.insert(schema.loggedSets).values([0, 1, 2].map((i) => ({ exerciseId: pull, date: '2026-11-28', setIndex: i, weight: 0, reps: 3 })));
+		await generatePlan(db, new Date('2026-12-01T12:00:00'));
+		const rows = await db.select().from(schema.plannedExercises).where(eq(schema.plannedExercises.exerciseId, pull));
+		expect(rows.length).toBeGreaterThan(0);
+		for (const r of rows) expect([r.topWeight, r.repMin, r.repMax]).toEqual([0, 2, 4]);
+
+		// A better day: the rest of the week's pull-ups aim one higher.
+		await db.insert(schema.loggedSets).values([0, 1, 2].map((i) => ({ exerciseId: pull, date: '2026-12-01', setIndex: i, weight: 0, reps: 4 })));
+		await db.update(schema.plannedExercises).set({ topWeight: 10 }).where(eq(schema.plannedExercises.exerciseId, pull));
+		await refreshRepsOnly(db);
+		for (const r of await db.select().from(schema.plannedExercises).where(eq(schema.plannedExercises.exerciseId, pull)))
+			expect([r.topWeight, r.repMax]).toEqual([0, 5]);
+	});
+});

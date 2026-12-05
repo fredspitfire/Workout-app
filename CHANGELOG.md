@@ -3,6 +3,19 @@
 All notable changes to Training Coach. Versions match `ha-addon/config.yaml` and
 `GET /health`. Semantic versioning: patch = fixes, minor = features.
 
+## 1.18.0 — 2026-12-04
+
+- **Sets as lines**, like JEFIT: every set is a row (set, lb, reps). Logged
+  sets get a check, the next one follows the steppers as you adjust them, and
+  the rest show what's planned. Tap a logged set to fix its weight or reps, or
+  delete it.
+- **Pull-ups (and other bodyweight lifts) are reps only**: no weight to enter.
+  The target is one rep more than you got on every set last time (3·3·3 →
+  aim for 4), and a later pull-up day in the same week builds on the earlier one.
+- **Screen stays on more reliably**: the plain-http fallback now uses a video
+  Chrome counts as "on screen". When the proper screen lock is active, the
+  workout header says "screen stays on".
+
 ## 1.17.0 — 2026-12-03
 
 From a research review of the coach's numbers:

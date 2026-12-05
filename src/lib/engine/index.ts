@@ -10,3 +10,4 @@ export * from "./cardio.ts";
 export * from "./adjust.ts";
 export * from "./warmup.ts";
 export * from "./strength.ts";
+export * from "./repsOnly.ts";
